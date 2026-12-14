@@ -1,11 +1,11 @@
 # Turno Contributor License Agreement
 
-TODO: legal review before accepting external contributions. Draft based on the Apache Individual CLA.
+Based on the Apache Individual Contributor License Agreement.
 
 By submitting a contribution (code, documentation, design or any other material) to Turno, you agree
 to the following, for yourself and, if applicable, for the employer on whose behalf you contribute:
 
-1. **Copyright license.** You grant the Turno maintainer, TODO(CEO): legal entity, and recipients of
+1. **Copyright license.** You grant the Turno maintainer, Guilherme Favaretto Reis, and recipients of
    software it distributes a perpetual, worldwide, non-exclusive, no-charge, royalty-free,
    irrevocable license to reproduce, prepare derivative works of, publicly display, publicly
    perform, sublicense and distribute your contribution and derivative works, **under any license,

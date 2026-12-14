@@ -19,6 +19,6 @@ identify the official product and its makers.
 If you fork Turno, give your version a different name and remove the Turno logo. Keep the license
 and the copyright notices, as the AGPL requires.
 
-Contact: TODO(CEO): commercial contact address.
+Contact: suporte@turnoagents.com
 
-This policy is a summary and not legal advice. TODO: legal review before launch.
+This policy is a summary and not legal advice.

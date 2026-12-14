@@ -39,6 +39,6 @@ this repository, it is not licensed under the AGPL, and it is available only und
 - **Turno Cloud:** we host Turno for you.
 - **AI credits:** model usage bought through us, billed at our price.
 
-Contact: TODO(CEO): commercial contact address.
+Contact: suporte@turnoagents.com
 
-This document summarizes the offer and is not itself a license. TODO: legal review before launch.
+This document summarizes the offer and is not itself a license.
