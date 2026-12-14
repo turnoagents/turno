@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/banner-dark.jpg">
-  <img src="assets/readme/banner-light.jpg" alt="Turno: your team of AI agents. You approve what matters. Runs on macOS, Windows, Linux, iPhone, Android and the web, with ChatGPT, Claude, Gemini or DeepSeek." width="100%">
+  <img src="assets/readme/banner-light.jpg" alt="Turno: your team of AI agents. You approve what matters. Runs on macOS, Windows, Linux, iPhone, Android and the web, with ChatGPT, Claude, Gemini or xAI." width="100%">
 </picture>
 
 <p>
@@ -12,7 +12,7 @@
   <a href="https://github.com/turnoagents/turno/stargazers"><img src="https://img.shields.io/github/stars/turnoagents/turno?style=flat-square&color=3355ff" alt="GitHub stars"></a>
 </p>
 
-**AI agents that work together on your computer or server, with the ChatGPT, Claude, Gemini or DeepSeek you already pay for. Free for personal use.**
+**AI agents that work together on your computer or server, with the ChatGPT, Claude, Gemini, Grok or DeepSeek you already pay for. Free for personal use.**
 
 [Website](https://turnoagents.com/en/) · [Join the beta](https://turnoagents.com/en/#convite) · [Docs](docs/README.md) · [Em português](https://turnoagents.com)
 
