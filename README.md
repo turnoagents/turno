@@ -102,4 +102,4 @@ Agents reach the computer through one gateway: it resolves the target, checks th
 
 Turno is open source under the [GNU Affero General Public License v3.0](LICENSE). Organizations that cannot meet the AGPL can buy a [commercial license](COMMERCIAL-LICENSE.md).
 
-Turno is derived from [OpenBot](https://github.com/CopilotKit/OpenBot) by CopilotKit, which is MIT-licensed. The original copyright and permission notice are kept in [LICENSE-MIT-COPILOTKIT](LICENSE-MIT-COPILOTKIT) and [NOTICE](NOTICE). Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Contributions require the [CLA](CLA.md). The Turno name and logo are governed by [TRADEMARK.md](TRADEMARK.md).
+Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Contributions require the [CLA](CLA.md). The Turno name and logo are governed by [TRADEMARK.md](TRADEMARK.md).
