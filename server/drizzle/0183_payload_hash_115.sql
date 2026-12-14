@@ -1,0 +1,1 @@
+ALTER TABLE "local_thread_message" ADD COLUMN "payload_hash" text;

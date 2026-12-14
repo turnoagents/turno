@@ -1,0 +1,21 @@
+{
+  "_caso": "esgotada-por-ttl",
+  "_origem": "NousResearch/hermes-agent#163439 (test_credential_pool_bench_kinds.py: transient 429 = 30s)",
+  "_provider": "openrouter",
+  "accounts": [
+    {
+      "id": "only",
+      "label": "Unica",
+      "lastErrorCode": 429,
+      "modelCooldowns": {},
+      "pauseReason": "transient",
+      "pausedUntil": 1795291686,
+      "priority": 0,
+      "provider": "openrouter",
+      "status": "exhausted",
+      "type": "api_key"
+    }
+  ],
+  "createdId": null,
+  "strategy": "fill_first"
+}

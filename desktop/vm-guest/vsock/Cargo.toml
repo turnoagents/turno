@@ -1,0 +1,12 @@
+[package]
+name = "turno-vsock-proxy"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+libc = "0.2"
+
+[[bin]]
+name = "turno-vsock-proxy"
+path = "src/main.rs"

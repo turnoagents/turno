@@ -1,0 +1,6 @@
+# The package contract requires a model even when every Bot in it is remote. Hermes runs its own
+# model; OpenBot never calls this one for the `hermes` row.
+model:
+  provider: openai
+  credential_secret_ref: openai-api-key
+  default_model: gpt-6-astra

@@ -1,0 +1,16 @@
+#!/bin/sh
+# #491 M2 — the routines sweep, the same loop the compose worker runs.
+exec 2>&1
+set -a
+. /opt/turno/image-env 2>/dev/null || true
+. /opt/turno-env 2>/dev/null || true
+set +a
+# The install secret is read from its file (#425): a rotation writes the file, and neither this
+# process's environment nor anything it starts carries the secret itself.
+if [ -s /opt/turno-install/install-token ]; then
+  export OPENBOT_INSTALL_TOKEN_FILE=/opt/turno-install/install-token
+  unset OPENBOT_INSTALL_TOKEN
+fi
+cd /app/server
+export HOME=/home/apiuser
+exec s6-setuidgid apiuser /bin/sh -c 'while :; do /usr/local/bin/bun scripts/fire-routines.ts || true; sleep 60; done'

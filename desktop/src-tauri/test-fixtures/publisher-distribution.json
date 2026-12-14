@@ -1,0 +1,30 @@
+[
+  {
+    "name": "build with no configured repository (our default)",
+    "expected": {
+      "id": "turnoagents/releases",
+      "repository": "turnoagents/releases",
+      "channel": "stable"
+    }
+  },
+  {
+    "name": "fork default",
+    "repository": "Acme/ForkBot",
+    "expected": {
+      "id": "Acme/ForkBot",
+      "repository": "Acme/ForkBot",
+      "channel": "stable"
+    }
+  },
+  {
+    "name": "configured fork",
+    "repository": "Acme/ForkBot",
+    "distributionId": "acme.openbot",
+    "channel": "preview",
+    "expected": {
+      "id": "acme.openbot",
+      "repository": "Acme/ForkBot",
+      "channel": "preview"
+    }
+  }
+]

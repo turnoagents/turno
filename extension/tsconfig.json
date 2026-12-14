@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["chrome", "bun"],
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["../app/src/*"],
+      "@ag-ui/client": ["./node_modules/@ag-ui/client"],
+      "@ag-ui/core": ["./node_modules/@ag-ui/core"]
+    }
+  },
+  "include": ["src", "scripts", "tests", "e2e"]
+}

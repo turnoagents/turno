@@ -1,0 +1,231 @@
+{
+  "$comment": "Normalized from brutos/figma-variables.dtcg.json (Figma 54gSmUgqFan00emkrESXTN). Do not edit by hand: bun scripts/design/import-tokens.ts.",
+  "$collections": ["turno-claro", "turno-escuro", "turno-medidas"],
+  "colors": {
+    "action/danger-soft": {
+      "light": "#a23d351a",
+      "dark": "#e4877d26"
+    },
+    "action/on-primary": {
+      "light": "#ffffff",
+      "dark": "#1b1b1b"
+    },
+    "action/primary": {
+      "light": "#242424",
+      "dark": "#c5c5c5"
+    },
+    "action/primary-hover": {
+      "light": "#3a3a3a",
+      "dark": "#d9d9d9"
+    },
+    "action/secondary": {
+      "light": "#f1f1f1",
+      "dark": "#262626"
+    },
+    "action/secondary-hover": {
+      "light": "#e7e7e7",
+      "dark": "#2e2e2e"
+    },
+    "bg/canvas": {
+      "light": "#ffffff",
+      "dark": "#171717"
+    },
+    "bg/hover": {
+      "light": "#f1f1f1",
+      "dark": "#262626"
+    },
+    "bg/inverse": {
+      "light": "#242424",
+      "dark": "#f1f1f0"
+    },
+    "bg/muted": {
+      "light": "#f5f5f5",
+      "dark": "#212121"
+    },
+    "bg/selected": {
+      "light": "#eeeff7",
+      "dark": "#242429"
+    },
+    "bg/sidebar": {
+      "light": "#f9f9f9",
+      "dark": "#0e0e0e"
+    },
+    "bg/sunken": {
+      "light": "#fafafa",
+      "dark": "#1e1e1e"
+    },
+    "bg/surface": {
+      "light": "#ffffff",
+      "dark": "#222222"
+    },
+    "border/default": {
+      "light": "#e7e7e7",
+      "dark": "#2c2c2c"
+    },
+    "border/focus": {
+      "light": "#242424",
+      "dark": "#c5c5c5"
+    },
+    "border/strong": {
+      "light": "#dedede",
+      "dark": "#313131"
+    },
+    "brand/on-violet": {
+      "light": "#ffffff",
+      "dark": "#ffffff"
+    },
+    "brand/violet": {
+      "light": "#7f65e8",
+      "dark": "#7f65e8"
+    },
+    "chart/1": {
+      "light": "#3d7e75",
+      "dark": "#7bb1a8"
+    },
+    "chart/2": {
+      "light": "#7285d5",
+      "dark": "#91a2db"
+    },
+    "chart/3": {
+      "light": "#c98a4b",
+      "dark": "#d9a06a"
+    },
+    "chart/4": {
+      "light": "#9b82c9",
+      "dark": "#b39ddb"
+    },
+    "chart/5": {
+      "light": "#8cac91",
+      "dark": "#92ad96"
+    },
+    "chat/bot": {
+      "light": "#f6f6f4",
+      "dark": "#232322"
+    },
+    "chat/user": {
+      "light": "#efefed",
+      "dark": "#2c2c2b"
+    },
+    "icon/active": {
+      "light": "#4a3fb0",
+      "dark": "#c4bdff"
+    },
+    "icon/default": {
+      "light": "#667085",
+      "dark": "#9aa0ae"
+    },
+    "overlay/scrim": {
+      "light": "#2f34464d",
+      "dark": "#00000080"
+    },
+    "status/away": {
+      "light": "#d4952a",
+      "dark": "#f0b85a"
+    },
+    "status/danger": {
+      "light": "#c4473d",
+      "dark": "#e4877d"
+    },
+    "status/info": {
+      "light": "#1d8fe8",
+      "dark": "#38b6ff"
+    },
+    "status/offline": {
+      "light": "#b4b4b4",
+      "dark": "#5a5a5a"
+    },
+    "status/online": {
+      "light": "#1fa97a",
+      "dark": "#0cb981"
+    },
+    "text/brand": {
+      "light": "#596aa9",
+      "dark": "#91a2db"
+    },
+    "text/danger": {
+      "light": "#a23d35",
+      "dark": "#e4877d"
+    },
+    "text/default": {
+      "light": "#333641",
+      "dark": "#b2b5c1"
+    },
+    "text/faint": {
+      "light": "#8a8a8a",
+      "dark": "#7d7d7d"
+    },
+    "text/inverse": {
+      "light": "#ffffff",
+      "dark": "#1b1b1b"
+    },
+    "text/muted": {
+      "light": "#6b6b6b",
+      "dark": "#a4a4a4"
+    },
+    "text/strong": {
+      "light": "#1b1b1b",
+      "dark": "#f1f1f0"
+    },
+    "text/success": {
+      "light": "#3d7e75",
+      "dark": "#7bb1a8"
+    },
+    "text/warning": {
+      "light": "#8a5a12",
+      "dark": "#f0b85a"
+    },
+    "tint/danger": {
+      "light": "#c4473d1a",
+      "dark": "#e4877d26"
+    },
+    "tint/info": {
+      "light": "#1d8fe81a",
+      "dark": "#38b6ff26"
+    },
+    "tint/success": {
+      "light": "#1fa97a1a",
+      "dark": "#0cb98126"
+    },
+    "tint/warning": {
+      "light": "#d4952a1f",
+      "dark": "#f0b85a26"
+    }
+  },
+  "measures": {
+    "layout/gutter-desktop": 32,
+    "layout/gutter-mobile": 16,
+    "layout/header": 64,
+    "layout/mobile-tabbar": 56,
+    "layout/mobile-topbar": 52,
+    "layout/narrow": 768,
+    "layout/sidebar": 216,
+    "layout/tabstrip": 36,
+    "layout/toolbar": 48,
+    "radius/full": 999,
+    "radius/lg": 12,
+    "radius/md": 8,
+    "radius/sm": 6,
+    "radius/xl": 16,
+    "radius/xs": 4,
+    "size/control-lg": 36,
+    "size/control-md": 32,
+    "size/control-sm": 28,
+    "size/control-xl": 44,
+    "size/icon-lg": 20,
+    "size/icon-md": 16,
+    "size/icon-sm": 14,
+    "space/0": 0,
+    "space/12": 12,
+    "space/16": 16,
+    "space/2": 2,
+    "space/20": 20,
+    "space/24": 24,
+    "space/32": 32,
+    "space/4": 4,
+    "space/40": 40,
+    "space/48": 48,
+    "space/6": 6,
+    "space/64": 64,
+    "space/8": 8
+  }
+}

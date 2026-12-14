@@ -1,0 +1,4 @@
+auth:
+  adopt_external_logins: false
+credential_pool_strategies:
+  openai: round_robin

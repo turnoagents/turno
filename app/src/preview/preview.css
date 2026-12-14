@@ -1,0 +1,75 @@
+/*
+ * The site frames the preview in a fixed box, so the document itself never scrolls: only the
+ * conversation's thread does. Without this the app's 100svh sits below the body's own 100vh
+ * minimum and the iframe grows a second, empty scrollbar on the right.
+ */
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  min-height: 0;
+}
+
+/*
+ * Only what the preview shell adds. Everything inside the conversation is the app's own CSS.
+ * The reveal is one short pass when a conversation draws: the person's request, then each step.
+ * It stops on the last message; nothing here loops.
+ */
+.preview-app {
+  font-family: var(--app-font);
+}
+
+.preview-conversation [data-message-id] {
+  animation: preview-message-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.preview-typing {
+  animation: preview-typing-in 240ms ease-out both;
+}
+
+.preview-typing span {
+  display: inline-block;
+  animation: preview-typing-dot 700ms ease-in-out 2;
+}
+
+@keyframes preview-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes preview-typing-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes preview-typing-dot {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-conversation [data-message-id],
+  .preview-typing,
+  .preview-typing span {
+    animation: none;
+  }
+}

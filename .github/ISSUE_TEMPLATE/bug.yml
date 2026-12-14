@@ -1,0 +1,13 @@
+name: Bug report
+description: Something in Turno doesn't work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: What happened, description: What you did, what you expected and what you saw. }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Turno version, description: "Settings › About, or the release you built from." }
+  - type: dropdown
+    attributes: { label: Platform, options: [macOS, Windows, Linux, Web, Other] }
+  - type: textarea
+    attributes: { label: Logs or screenshots, description: Remove keys, tokens and personal data before pasting. }

@@ -1,0 +1,1516 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+/* Composer chips/dropdown. Reads the shadcn tokens declared below, so it themes itself. */
+@import "prompt-area/tailwind.css";
+@import "@fontsource-variable/inter";
+@import "./theme.css";
+@import "./styles/app-look.css";
+/* The installed web app on iOS: system font, tab bar, notch. Keyed on <html data-device>. */
+@import "./styles/iphone.css";
+/* The door: sign in and create account share the desktop's "Entrada" shell (#309). */
+@import "../../shared/entrada/entrada.css";
+
+/*
+ * THE ONE ICON RULE. Tabler's own default is a 2px stroke at whatever size the call site happened
+ * to use; the app draws every icon at 1.25 and at one of four sizes (see components/ui/icon.tsx).
+ * The colour is per surface rather than forced here: an icon inside a filled button has to inherit
+ * the label's ink to stay legible, while navigation and pane icons use the secondary ink below.
+ * An active row changes colour and background, never weight.
+ */
+:root {
+  --icon-stroke: 1.25;
+  --icon-ink: #667085;
+  --icon-ink-active: #4a3fb0;
+  --icon-ink-warn: #b87513;
+  --approval-border: rgb(120 120 140 / 0.14);
+}
+
+/*
+ * THE BRAND TOKENS. The Platform's two colours: the ink the mark and logotype are drawn in, and the
+ * accent of the presence dot. Everything that draws the mark (components/brand/brand-mark.tsx, the
+ * favicon, the app icon) reads these; changing the brand's colour is changing these four lines.
+ */
+/*
+ * THE CONVERSATION'S SIDE ROOM (CEO, 13/11). The transcript and the composer never touch the
+ * edges of the pane they sit in: 16px at the least, on a phone, and 24 to 32px on a desktop.
+ * A percentage, not a viewport breakpoint, because the pane is what matters: a wide window with
+ * the sidebar open has a narrow pane. `4%` resolves where the variable is USED, against that
+ * column's own containing block, so one token serves both columns and they stay aligned.
+ * The frame may set its own (up to 40px).
+ */
+:root {
+  --conversation-gutter: clamp(16px, 4%, 32px);
+}
+
+:root {
+  --brand-ink: #1f2330;
+  --brand-accent: #6a54d6;
+}
+
+.dark {
+  --brand-ink: #eceef4;
+  --brand-accent: #a99cff;
+  --icon-ink: #9aa0ae;
+  --icon-ink-active: #c4bdff;
+  --icon-ink-warn: #f0b85a;
+  --approval-border: rgb(120 120 140 / 0.16);
+}
+
+svg.app-icon,
+svg.tabler-icon {
+  stroke-width: var(--icon-stroke);
+}
+
+/*
+ * Streamdown draws a Bot's prose, and Tailwind only ships classes it can see used. Its markup lives
+ * in a dependency, so without this the transcript renders unstyled markdown — correct HTML with none
+ * of the spacing that makes it readable. The path is relative to this file.
+ */
+@source "../node_modules/streamdown/dist/*.js";
+/* Its code plugin, which Streamdown's docs say to scan the same way. */
+@source "../node_modules/@streamdown/code/dist/*.js";
+
+/*
+ * OpenBot Desktop on macOS has no separate title bar over this page: the window's buttons sit over
+ * the top-left corner and the sidebar runs to the top edge, as in Mac apps with a sidebar. The
+ * desktop marks the page (`data-desktop-titlebar`) and makes the sidebar's header the drag handle.
+ * It draws the buttons 20px in, on the middle of the header's row (`TRAFFIC_LIGHTS` in the
+ * desktop's main.rs), so here the row starts to their right: OpenBot's name and + share
+ * one line with them. With the sidebar collapsed the buttons are over the main column instead, so
+ * that moves down below them. The main column is the shell's own `<main>`; the primitive's
+ * `SidebarInset`, which an earlier rule aimed at, is used by no shell. Outside the desktop nothing
+ * changes.
+ */
+:root[data-desktop-titlebar="overlay"] [data-slot="sidebar-header"] {
+  padding-left: 80px;
+}
+
+:root[data-desktop-titlebar="overlay"]
+  [data-slot="sidebar-wrapper"]:has(
+    > [data-slot="sidebar"][data-state="collapsed"]
+  )
+  > main {
+  padding-top: 40px;
+}
+
+/*
+ * A Settings page drawn without the app's frame (a skin with no Frame) has no top bar to hold the
+ * Mac window's buttons, so its title starts below them. Inside the frame (`data-page`)
+ * the page's own bar of 56 already sits beside the buttons, and the band would be an empty ~103px
+ * strip above every page (#361). Keyed on the desktop's own marker: outside OpenBot Desktop the
+ * attribute does not exist and the page starts at the panel's own padding.
+ * The Settings window is a dialog in a portal, outside `[data-page]` too, but it sits under the
+ * window's buttons with its own top space: the band there pushed every title ~100px down and made
+ * the page column cover the window's close button (CEO 02/12).
+ */
+:root[data-desktop-titlebar="overlay"]
+.settings-page:not([data-page] *):not([data-slot="settings-window"] *) {
+  padding-top: 103px;
+}
+@media (max-width: 767px) {
+  :root[data-desktop-titlebar="overlay"]
+    .settings-page:not([data-page] *):not([data-slot="settings-window"] *) {
+    padding-top: 56px;
+  }
+}
+
+/* While the sidebar's edge is dragged, it follows the pointer rather than easing after it. */
+[data-slot="sidebar-wrapper"][data-resizing] [data-slot="sidebar-container"],
+[data-slot="sidebar-wrapper"][data-resizing] [data-slot="sidebar-gap"] {
+  transition: none;
+}
+
+/*
+ * A tool line that is still running.
+ *
+ * The words breathe: they ease down to a little over half strength and back once every 2.4 seconds,
+ * a pace that reads as calm progress. A light band used to sweep across them every 1.6 seconds,
+ * crossing the words in under half a second and then holding still, so on screen the text seemed to
+ * blink on and off. The words are drawn in the line's own colour throughout and never fade further
+ * than 0.6, so a running step can be read at any moment of the cycle. Only `opacity` animates, which
+ * the compositor handles without painting the text again on every frame.
+ */
+.tool-line-running {
+  animation: tool-line-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes tool-line-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* Reduced motion keeps the words at full strength and still. */
+@media (prefers-reduced-motion: reduce) {
+  .tool-line-running {
+    animation: none;
+  }
+}
+
+/*
+ * The work block's own entrances (#649).
+ *
+ * The block's height is a grid transition in the component, so nothing here measures it. A new step
+ * in the timeline fades up 4 px once, because its element is new: the block is always mounted, so
+ * opening a finished one does not replay this. The live header's step label fades in as the previous
+ * one fades out, 150 ms.
+ */
+.work-step-in {
+  animation: work-step-in 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes work-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.work-label-in {
+  animation: work-label-in 160ms ease-out;
+}
+
+@keyframes work-label-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.work-label-out {
+  animation: work-label-out 160ms ease-in forwards;
+}
+
+@keyframes work-label-out {
+  to {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-step-in,
+  .work-label-in,
+  .work-label-out {
+    animation: none;
+  }
+}
+
+.tool-line[open] .tool-line-chevron {
+  transform: rotate(90deg);
+}
+
+/*
+ * A generated interface is never allowed to occupy nothing.
+ *
+ * The SDK sizes the frame it draws into from a single measurement taken inside the sandbox, and it
+ * writes the result as an inline height on the frame's own container. Two races in that code make
+ * the number wrong, and both were reproduced against @copilotkit/react-core 1.69.0:
+ *
+ *   - The measurement is queued alongside the expressions that build the interface. When it runs
+ *     first the body it measures is still empty, the container is set to `height: 0px`, and because
+ *     the container also clips, the interface is invisible. Nothing retries: the measurement is
+ *     one-shot and its listener is removed after the first reply.
+ *   - The effect that measures bails out when the sandbox has not finished loading, and its only
+ *     dependency is "generation finished". An interface restored from thread history is already
+ *     finished on its first render, while the sandbox is still being imported, so the effect bails
+ *     and never runs again.
+ *
+ * A floor is the smallest thing that removes the failure that matters. `min-height` clamps above an
+ * inline `height`, so a collapsed measurement can no longer render nothing, and a measurement that
+ * came back correct and larger is left alone. The reader gets an interface that is present and may
+ * be cut off, instead of a turn that looks like the Bot said nothing at all.
+ *
+ * Selected through the frame rather than through a class of ours because both chat surfaces render
+ * this container and only one of them is ours: the packaged chat builds it too, and a rule that
+ * needed our wrapper would fix the transcript and leave the other surface broken. `websandbox__frame`
+ * is the class the sandbox library puts on the frame it creates.
+ *
+ * DELETE THIS WHEN THE SDK IS FIXED. It compensates for someone else's arithmetic, so it should not
+ * outlive the bug: once the measurement re-runs on sandbox-ready and after the queue drains, this
+ * rule can only make small interfaces taller than they asked to be.
+ */
+:where(div:has(> iframe.websandbox__frame)) {
+  min-height: 200px;
+}
+
+/*
+ * The composer's @ menu, at the width prompt-area allows rather than the width of its longest name,
+ * so a Bot's title reads in full. prompt-area takes no class for its menu; it labels it by the
+ * trigger's character, so "@ suggestions" is this menu and not the `/` one. 20rem is the package's
+ * own cap, which its placement assumes when it keeps the menu inside the window, and its inline
+ * `max-width` still narrows the menu on a small screen.
+ *
+ * Each row centres the Bot's avatar on its name and title; the package aligns an icon to the first
+ * line, sized for a glyph, not a face.
+ */
+[role="listbox"][aria-label="@ suggestions"] {
+  width: 20rem;
+
+  & > [role="option"] {
+    align-items: center;
+    gap: --spacing(3);
+  }
+
+  /* A flex box, not an inline one, so no line-height space sits under the face. */
+  & > [role="option"] > span:first-child {
+    display: flex;
+    margin-top: 0;
+  }
+}
+
+/*
+ * A CONNECTION CHIP READS AS THE APP'S NAME. prompt-area draws a chip as one text node of
+ * `trigger + displayText`, which is right for `@Ada` and `/Standup notes` — the character is what a
+ * person types. For a connection the marker is an invisible word joiner. The name comes from its
+ * `data-chip-display`, so the DOM still carries the marker for anything that reads it as text.
+ *
+ * The composer's variable supplies the existing vendored mark without changing the editable node.
+ */
+.prompt-area-chip[data-chip-trigger="\2060 "] {
+  font-size: 0;
+}
+
+[data-connection-mark="true"]
+  .prompt-area-chip[data-chip-trigger="\2060 "]::before {
+  content: "";
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.25rem;
+  vertical-align: -0.2rem;
+  background: var(--connection-mark) center / contain no-repeat;
+}
+
+.prompt-area-chip[data-chip-trigger="\2060 "]::after {
+  content: attr(data-chip-display);
+  font-size: 0.875rem;
+}
+
+/*
+ * A conversation's newest rows rendering in as it opens. The delay is set per row as
+ * `--arrive-delay`; see
+ * `openingStagger` in chat-transcript.tsx. Opacity and transform only, so nothing the scroller
+ * measured moves.
+ */
+.history-arrive {
+  animation: history-arrive 240ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: var(--arrive-delay, 0ms);
+}
+
+@keyframes history-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Reduced motion keeps the fade and drops the movement and the queue: gentler, not absent. */
+@media (prefers-reduced-motion: reduce) {
+  .history-arrive {
+    animation-name: history-arrive-fade;
+    animation-delay: 0ms;
+  }
+}
+
+@keyframes history-arrive-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * A component a Bot draws keeps its reading width (max-w-2xl) wherever it is previewed, but in a
+ * conversation it fills the answer column, which is wider than the composer, so a chart or table
+ * lines up with the code and tool cards around it. Unlayered, so it outranks the utility.
+ */
+/* The Turno's own first message (#505) is the top of its conversation: the Bot's introduction that
+   sits over an empty conversation would cover it. */
+main:has([data-turno-welcome]) [data-app-persona] {
+  display: none;
+}
+
+[data-transcript-column] [data-slot="gallery-frame"] {
+  max-width: none;
+}
+
+/*
+ * An interface a Bot draws inside a Card has one frame, not two. CopilotKit draws a frame of its own
+ * around every interface in a chat (a border and 12px of padding), and the catalog's Card draws a
+ * border as well, so a Card on top, the shape most interfaces take, came out as a box inside a box.
+ * When the top component is a Card that draws a box, the frame gives up its border and padding and
+ * the Card, drawn in the app's tokens, is the one card in the conversation. Anything else on top,
+ * including a Card drawn as a borderless section or a transparent one, keeps the frame as its box.
+ *
+ * `data-a2ui-card="top"` is the catalog's mark for a Card that is not inside another one. A
+ * component given an accessible name it does not apply itself sits in a `display: contents` span.
+ */
+[data-generative-ui-chat-surface]:has(
+  > .a2ui-surface
+    > [data-a2ui-card="top"]:not(
+      [data-a2ui-card-variant="section"],
+      [data-a2ui-card-variant="transparent"]
+    ),
+  > .a2ui-surface
+    > [data-a2ui-accessibility]
+    > [data-a2ui-card="top"]:not(
+      [data-a2ui-card-variant="section"],
+      [data-a2ui-card-variant="transparent"]
+    )
+) {
+  border-width: 0;
+  padding: 0;
+}
+
+/*
+ * Markdown and code in an interface a Bot generates are drawn by a reply's renderer (see
+ * lib/copilot/a2ui-markdown.tsx), inside a surface that also carries CopilotKit's own stylesheet.
+ * That stylesheet is in no layer, so its heading sizes, and the `color: inherit` it gives every
+ * button inside a Card, outrank Tailwind's utilities however specific those are: headings came out
+ * smaller than in a reply and the copy buttons lost their muted colour. `revert-layer` hands exactly
+ * those properties back to the layered rules, which are the ones a reply is drawn with.
+ *
+ * The amount boxes of a Breakdown (lib/copilot/a2ui-breakdown.tsx) are the app's own inputs and
+ * take back their type size the same way.
+ */
+.a2ui-surface
+  :is(.openbot-markdown, .openbot-breakdown)
+  :is(h1, h2, h3, h4, h5, h6, button, input, select, textarea) {
+  font: revert-layer;
+  color: revert-layer;
+}
+
+/*
+ * The frame CopilotKit draws around an interface in the conversation has a fixed light grey border,
+ * which in the dark theme was a bright ring around the card. It takes the app's border colour.
+ */
+[data-generative-ui-chat-surface] {
+  border-color: var(--border);
+}
+
+/*
+ * A SURFACE THAT IS ONLY THE NOTICE HAS NO FRAME (#107, Atlas 15/11). When every component was
+ * broken, the one quiet sentence was drawn inside CopilotKit's own frame — a bordered box with 12px
+ * of padding around a line of small text, which reads as an empty card. The first broken node is the
+ * root, so the notice is the whole surface, and the `role="note"` row it is drawn as is its only
+ * child. The frame goes; the sentence stays where the interface would have been.
+ *
+ * The rule is this narrow on purpose: a surface with one broken piece beside valid content keeps the
+ * frame, because that frame is the box around the content that did draw.
+ */
+[data-generative-ui-chat-surface]:has(
+  > .a2ui-surface > [role="note"]:only-of-type
+) {
+  border-width: 0;
+  padding: 0;
+}
+
+/*
+ * The pattern behind an empty state. One rule, read entirely from the `--empty-pattern*` tokens in
+ * theme.css, so changing the pattern never means changing a component: the tile is a mask over a
+ * flat fill of `--empty-pattern-color`, faded out from the top-right corner by a second mask so it
+ * sits behind the empty state rather than across its text.
+ */
+.empty-pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--empty-pattern-color);
+  opacity: var(--empty-pattern-opacity);
+  mask-image:
+    var(--empty-pattern),
+    radial-gradient(
+      circle at 85% 15%,
+      #000 0,
+      rgb(0 0 0 / 0.4) 30%,
+      transparent 60%
+    );
+  mask-repeat: repeat, no-repeat;
+  mask-size:
+    auto,
+    100% 100%;
+  mask-composite: intersect;
+}
+
+/*
+ * The same pattern as a halo behind a Bot's orb at the top of a conversation, from the same tokens,
+ * so swapping or turning off the empty-state pattern does the same here. It fades out from the
+ * center instead of a corner.
+ */
+.orb-pattern {
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--empty-pattern-color);
+  opacity: var(--empty-pattern-opacity);
+  mask-image:
+    var(--empty-pattern),
+    radial-gradient(circle, #000 30%, rgb(0 0 0 / 0.35) 55%, transparent 72%);
+  mask-repeat: repeat, no-repeat;
+  mask-size:
+    auto,
+    100% 100%;
+  mask-composite: intersect;
+}
+
+/*
+ * A Bot's live orb, toned for the app's surfaces. AgentOrb's own contrast boost and full-strength
+ * halftone wash light colors out to white; these keep each Bot's palette true. Only `BotOrb`
+ * carries `.bot-orb-live`, so the orb anywhere else is unchanged.
+ */
+.bot-orb-live .agent-orb::before {
+  filter: blur(var(--blur-amount)) contrast(1.15) saturate(1.3);
+}
+.bot-orb-live .agent-orb::after {
+  opacity: 0.25;
+  backdrop-filter: blur(calc(var(--blur-amount) * 1.5)) contrast(1.25);
+}
+.dark .bot-orb-live .agent-orb::before {
+  filter: blur(var(--blur-amount)) contrast(1) saturate(0.95) brightness(1.18);
+}
+
+/*
+ * The field behind the OpenBot for Business orb (components/edition/business-orb.tsx). It drifts
+ * up by exactly one tile per loop, so it never jumps. The orb in front is a Bot's live orb, which
+ * animates itself.
+ */
+.business-orb-field {
+  --business-orb-tile: 288px;
+  background-size: 288px var(--business-orb-tile);
+  opacity: 0.3;
+  filter: blur(3px);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 20%,
+    black 80%,
+    transparent
+  );
+  animation: business-orb-drift 18s linear infinite;
+}
+
+@keyframes business-orb-drift {
+  to {
+    background-position: 0 calc(-1 * var(--business-orb-tile));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .business-orb-field {
+    animation: none;
+  }
+}
+
+/*
+ * Teach a Bot's three steps sit on one soft gradient, the way an app's introduction does in other products. The
+ * colours are fixed tints rather than tokens, with a darker set for the dark theme, so the stage reads as a showcase
+ * while the cards on it keep the app's own colours.
+ */
+.teach-stage {
+  background:
+    radial-gradient(120% 90% at 0% 0%, #fbcfe8 0%, transparent 55%),
+    radial-gradient(90% 90% at 100% 100%, #c7d2fe 0%, transparent 60%),
+    linear-gradient(135deg, #fde2e4, #ede9fe);
+}
+.dark .teach-stage {
+  background:
+    radial-gradient(120% 90% at 0% 0%, #5b2147 0%, transparent 55%),
+    radial-gradient(90% 90% at 100% 100%, #2e3170 0%, transparent 60%),
+    linear-gradient(135deg, #2a1622, #1f1b33);
+}
+
+/* The steps the Recorder keeps, appearing one after another beside the window, and the form filling in. */
+@media (prefers-reduced-motion: no-preference) {
+  .teach-step {
+    animation: teach-arrive 0.4s ease-out both;
+  }
+  .teach-type {
+    animation: teach-arrive 0.4s ease-out 0.6s both;
+  }
+  .teach-delay-1 {
+    animation-delay: 1.2s;
+  }
+}
+@keyframes teach-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+/*
+ * THE PRESENCE DOT. The only thing in the brand that moves, and only when it has something to say:
+ *  - at rest it is still (no idle loop in the rail);
+ *  - `data-presence="working"` pulses it, with a halo that opens and fades, while a Bot is working;
+ *  - `data-enter` plays the opening once when the app opens, 560 ms: the face appears (260 ms) and
+ *    the dot blinks (300 ms).
+ * With reduced motion everything stays still and the mark simply appears.
+ */
+.brand-mark {
+  /* The halo opens past the 64-unit box; it must not be cut at the svg's edge. */
+  overflow: visible;
+}
+
+/*
+ * THE MARK ON A SURFACE THAT IS WHITE IN BOTH THEMES. The QR card under Settings is white so a
+ * camera can read the code, and the mark sits on it; the theme's ink is light in dark mode, which on
+ * white left the face almost invisible. Pinning the light tokens for the subtree is the fix at the
+ * token level, so the drawing itself is untouched and no colour is written twice (#122 review).
+ */
+.mark-on-light {
+  --brand-ink: #1f2330;
+  --brand-accent: #6a54d6;
+}
+
+.brand-mark .brand-body,
+.brand-mark .brand-dot,
+.brand-mark .brand-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.brand-mark .brand-halo {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand-mark[data-presence="working"] .brand-dot {
+    animation: brand-pulse 1.8s ease-in-out infinite;
+  }
+
+  .brand-mark[data-presence="working"] .brand-halo {
+    animation: brand-halo 1.8s ease-out infinite;
+  }
+
+  .brand-mark[data-enter] .brand-body {
+    animation: brand-face-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+
+  .brand-mark[data-enter] .brand-dot {
+    animation: brand-blink 300ms ease-in-out 260ms both;
+  }
+
+  /* A working dot that is also opening: the blink first, the pulse after it. */
+  .brand-mark[data-enter][data-presence="working"] .brand-dot {
+    animation:
+      brand-blink 300ms ease-in-out 260ms both,
+      brand-pulse 1.8s ease-in-out 560ms infinite;
+  }
+}
+
+@keyframes brand-face-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes brand-blink {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes brand-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.22);
+  }
+}
+
+@keyframes brand-halo {
+  0% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/*
+ * FIRST RUN. The Turno face is the character of the first screens: the brand's ring becomes a
+ * coloured disc, the same family changes expression as the person looks, and the halo pulses while
+ * something is awaited. One drawing stays on screen between steps, so every change is a transition
+ * and never a new picture. Durations are the ones the design names: 280 ms opening, 120/260 ms
+ * between screens, 420 ms for the progress dot. With reduced motion everything below the media
+ * query is simply absent, so nothing moves and each change lands at once.
+ */
+.fr-face {
+  overflow: visible;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fr-face .fr-ring {
+  fill: none;
+  stroke: var(--brand-ink);
+  stroke-width: 3;
+}
+.fr-face[data-mode="agent"] .fr-ring {
+  opacity: 0;
+}
+/* The family's disc: hidden while first run is still the brand's ring, grown in when the agent is
+ * made. The face itself (t, brow, eye, mouth) is drawn by `BotTurnoFace` the whole time. */
+.fr-face .turno-face-disc {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.94);
+}
+.fr-face[data-mode="agent"] .turno-face-disc {
+  opacity: 1;
+  transform: none;
+}
+.fr-face .fr-body,
+.fr-face .fr-agent {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fr-face .fr-ring {
+    transition: opacity 0.22s ease-out;
+  }
+  .fr-face .turno-face-disc {
+    transition:
+      opacity 0.3s cubic-bezier(0.2, 0.8, 0.3, 1),
+      transform 0.4s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .fr-face .turno-face path,
+  .fr-face .turno-face circle,
+  .fr-face .turno-face rect {
+    transition:
+      stroke 0.3s ease-out,
+      fill 0.3s ease-out;
+  }
+  .fr-face[data-anim="enter"] .fr-body,
+  .fr-face[data-anim="enter"] .fr-agent {
+    animation: brand-face-in 280ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  .fr-face[data-anim="pulse"] .turno-face-halo {
+    animation: fr-halo 1.2s ease-out infinite;
+  }
+  .fr-face[data-anim="pop"] .fr-agent {
+    animation: fr-pop 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .fr-size {
+    transition:
+      width 0.4s cubic-bezier(0.2, 0.8, 0.3, 1),
+      min-width 0.4s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .fr-copy[data-phase="leave"] {
+    opacity: 0;
+    transform: translateY(-6px);
+    transition:
+      opacity 0.12s ease-in,
+      transform 0.12s ease-in;
+  }
+  .fr-copy[data-phase="enter"] {
+    animation: fr-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  .fr-progress-bar,
+  .fr-progress-dot {
+    transition:
+      width 0.42s cubic-bezier(0.45, 0, 0.2, 1),
+      left 0.42s cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  .fr-seg {
+    transition: background-color 0.3s;
+  }
+  .fr-pending-dot {
+    animation: fr-ping 1.2s ease-in-out infinite;
+  }
+  .fr-caret {
+    animation: fr-caret 1s steps(1) infinite;
+  }
+}
+
+@keyframes fr-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fr-pop {
+  50% {
+    transform: scale(1.045);
+  }
+}
+@keyframes fr-halo {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes fr-ping {
+  50% {
+    transform: scale(1.7);
+    opacity: 0.35;
+  }
+}
+@keyframes fr-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ===== The Turno that reacts (#321, components/first-run/mascot.ts) =====
+ * The big Turno of first run is alive but never busy: it floats and breathes slowly, looks after the
+ * cursor, blinks (the family's own blink), and reacts once to what the person does. Only `transform`,
+ * `translate` and `opacity`. Under reduced motion NONE of this exists: the face keeps its looks (the
+ * expression still changes) and stands still. */
+@media (prefers-reduced-motion: no-preference) {
+  .fr-face {
+    animation: fr-float 7.5s ease-in-out infinite;
+    translate: calc(var(--look-x, 0) * 1.4%) calc(var(--look-y, 0) * 1%);
+    transition: translate 0.28s ease-out;
+  }
+  .fr-face[data-react="laugh"] .fr-agent,
+  .fr-face[data-react="laugh"] .fr-body {
+    animation: fr-bounce 0.95s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .fr-face[data-react="cheer"] .fr-agent,
+  .fr-face[data-react="cheer"] .fr-body {
+    animation: fr-cheer 1.5s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .fr-face[data-react="smile"] .fr-agent,
+  .fr-face[data-react="smile"] .fr-body {
+    animation: fr-nod 1.1s ease-in-out both;
+  }
+  .fr-face[data-react="wink"] .fr-agent,
+  .fr-face[data-react="wink"] .fr-body {
+    animation: fr-tilt 0.8s ease-in-out both;
+  }
+  .fr-face[data-react="wave"] .fr-agent,
+  .fr-face[data-react="wave"] .fr-body {
+    transform-origin: 50% 96%;
+    animation: fr-wave 1.7s ease-in-out both;
+  }
+  .fr-face[data-react="sad"] .fr-agent,
+  .fr-face[data-react="sad"] .fr-body {
+    animation: fr-sink 1.4s ease-in-out both;
+  }
+  .fr-face[data-react="stretch"] .fr-agent,
+  .fr-face[data-react="stretch"] .fr-body {
+    animation: fr-stretch 1.4s ease-in-out both;
+  }
+  .fr-face[data-react="spin"] .fr-agent,
+  .fr-face[data-react="spin"] .fr-body {
+    animation: fr-spin 0.85s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .fr-face[data-react="think"] .fr-agent,
+  .fr-face[data-react="think"] .fr-body {
+    animation: fr-think 1.8s ease-in-out infinite;
+  }
+  .fr-face[data-react="sleepy"] .fr-agent,
+  .fr-face[data-react="sleepy"] .fr-body {
+    animation: fr-breathe 3.4s ease-in-out infinite;
+  }
+  /* A line from the Turno comes in with a small hop; the dots before it breathe. */
+  .fr-say {
+    animation: fr-say 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+    transform-origin: 0 0;
+  }
+  .fr-dots i {
+    animation: fr-dot 1.1s ease-in-out infinite;
+  }
+  .fr-dots i:nth-child(2) {
+    animation-delay: 0.16s;
+  }
+  .fr-dots i:nth-child(3) {
+    animation-delay: 0.32s;
+  }
+  /* The agent cards' faces: a pop in turn on arrival, then the person's ticks change their mood. */
+  .fr-card-pop {
+    animation: fr-card-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1)
+      calc(var(--i, 0) * 110ms) both;
+    transform-origin: 50% 70%;
+  }
+  .fr-card-face {
+    transform-origin: 50% 70%;
+  }
+  .fr-card-face[data-react="smile"] {
+    animation: fr-bounce 0.8s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  }
+  .fr-card-face[data-react="sad"] {
+    animation: fr-sink 1.1s ease-in-out both;
+  }
+  .fr-card-face[data-react="spin"] {
+    animation: fr-spin 0.9s cubic-bezier(0.4, 0, 0.2, 1)
+      calc(var(--i, 0) * 140ms) both;
+  }
+  .fr-card-face[data-react="wave"] {
+    transform-origin: 50% 96%;
+    animation: fr-wave 1.4s ease-in-out calc(var(--i, 0) * 120ms) both;
+  }
+  .fr-card-face[data-react="stretch"] {
+    animation: fr-stretch 1.4s ease-in-out calc(var(--i, 0) * 160ms) both;
+  }
+  .fr-card-face[data-react="cheer"] {
+    animation: fr-cheer 1.4s cubic-bezier(0.3, 0.7, 0.3, 1)
+      calc(var(--i, 0) * 120ms) both;
+  }
+  .fr-card-face[data-react="sleepy"] {
+    animation: fr-breathe 3.6s ease-in-out calc(var(--i, 0) * 300ms) infinite;
+  }
+  .fr-zzz i {
+    animation: fr-zzz 3.2s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * 0.9s);
+  }
+  .fr-wake-ray {
+    animation: fr-ray 1.3s ease-out both;
+  }
+}
+@keyframes fr-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-2.4%) scale(1.012);
+  }
+}
+@keyframes fr-bounce {
+  0%,
+  100% {
+    transform: none;
+  }
+  16% {
+    transform: translateY(4%) scale(1.05, 0.93);
+  }
+  40% {
+    transform: translateY(-9%) scale(0.97, 1.05);
+  }
+  62% {
+    transform: translateY(0) scale(1.03, 0.97);
+  }
+  80% {
+    transform: translateY(-3%);
+  }
+}
+@keyframes fr-cheer {
+  0%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: translateY(5%) scale(1.06, 0.92);
+  }
+  34% {
+    transform: translateY(-13%) scale(0.96, 1.07) rotate(-4deg);
+  }
+  52% {
+    transform: translateY(0) scale(1.04, 0.96);
+  }
+  70% {
+    transform: translateY(-8%) scale(0.98, 1.04) rotate(4deg);
+  }
+  88% {
+    transform: translateY(0);
+  }
+}
+@keyframes fr-nod {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(2.5%) scale(1.02);
+  }
+  65% {
+    transform: translateY(-1.5%);
+  }
+}
+@keyframes fr-tilt {
+  0%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: rotate(-5deg) translateY(-1.5%);
+  }
+}
+@keyframes fr-wave {
+  0%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: rotate(-12deg);
+  }
+  34% {
+    transform: rotate(11deg);
+  }
+  54% {
+    transform: rotate(-10deg);
+  }
+  74% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes fr-sink {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(4%) scale(0.965, 0.975);
+  }
+}
+@keyframes fr-stretch {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(-4%) scale(0.95, 1.1);
+  }
+  65% {
+    transform: translateY(1%) scale(1.04, 0.96);
+  }
+}
+@keyframes fr-spin {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fr-think {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-3deg) translateY(-1%);
+  }
+}
+@keyframes fr-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: translateY(1%) scale(1.025, 1.015);
+  }
+}
+@keyframes fr-say {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fr-dot {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes fr-card-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes fr-zzz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.7);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -16px) scale(1.15);
+  }
+}
+@keyframes fr-ray {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+/* ===== Turno faces, the approved family (components/agents/bot-turno-face.tsx) =====
+ * The same six-head family in lists, conversations and the picker. At 24 px the two eyes, brows,
+ * mouth and badge shape stay; the fine details go. At rest the eyes blink and glance from 32 px;
+ * nothing moves under reduced motion, and the state still reads in the face and the badge. */
+.turno-face {
+  overflow: visible;
+}
+
+.turno-face .turno-face-body,
+.turno-face .turno-face-eyeg,
+.turno-face .turno-face-blink,
+.turno-face .turno-face-spark,
+.turno-face .turno-face-dots circle,
+.turno-face .turno-face-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.turno-face .turno-face-spark {
+  opacity: 0;
+}
+
+.turno-face[data-size="small"] .fine {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The eyes live while the Bot is at rest: a blink and a look from side to side. */
+  .turno-face[data-motion="idle"] .turno-face-blink {
+    animation: turno-face-blink var(--turno-face-blink, 5s)
+      var(--turno-face-blink-delay, 0s) infinite;
+  }
+
+  .turno-face[data-motion="idle"] .turno-face-eyeg {
+    animation: turno-face-glance 7.6s var(--turno-face-glance-delay, 0s)
+      infinite;
+  }
+
+  /* Pause ambient idle face animations while the window is hidden or unfocused (#758). */
+  :root[data-window-idle="true"]
+    .turno-face[data-motion="idle"]
+    .turno-face-blink,
+  :root[data-window-idle="true"]
+    .turno-face[data-motion="idle"]
+    .turno-face-eyeg {
+    animation-play-state: paused;
+  }
+
+  .turno-face[data-state="working"] .turno-face-eyeg {
+    animation: turno-face-scan 2.4s ease-in-out infinite;
+  }
+
+  /* At 24 px the look would be sub-pixel; the working face pulses instead. */
+  .turno-face[data-size="small"][data-state="working"] .turno-face-eyeg {
+    animation: turno-face-eyes-pulse 1.6s ease-in-out infinite;
+  }
+
+  .turno-face[data-state="working"] .turno-face-dots circle {
+    animation: turno-face-dot 1.2s infinite;
+  }
+
+  .turno-face[data-state="working"] .turno-face-dots circle:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .turno-face[data-state="working"] .turno-face-dots circle:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  .turno-face[data-state="waiting"] .turno-face-body {
+    animation: turno-face-bob 2.4s ease-in-out infinite;
+  }
+
+  .turno-face[data-state="waiting"] .turno-face-ring {
+    animation: turno-face-ring 1.8s ease-out infinite;
+  }
+
+  .turno-face[data-state="done"] .turno-face-body {
+    animation: turno-face-pop 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+
+  .turno-face[data-state="done"] .turno-face-spark {
+    animation: turno-face-spark 0.7s 0.1s ease-out both;
+  }
+
+  .turno-face[data-state="error"] .turno-face-body {
+    animation: turno-face-shake 0.5s ease-out both;
+  }
+}
+
+@keyframes turno-face-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.08);
+  }
+  96% {
+    transform: scaleY(1);
+  }
+  97.5% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes turno-face-glance {
+  0%,
+  80%,
+  100% {
+    transform: translateX(0);
+  }
+  84% {
+    transform: translateX(-1.9px);
+  }
+  89% {
+    transform: translateX(1.4px);
+  }
+  94% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes turno-face-eyes-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes turno-face-scan {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  70% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes turno-face-halo {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes turno-face-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes turno-face-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.2px);
+  }
+}
+
+@keyframes turno-face-ring {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes turno-face-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.1) rotate(-3deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes turno-face-spark {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(30deg);
+  }
+}
+
+@keyframes turno-face-shake {
+  0% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-7deg);
+  }
+  45% {
+    transform: rotate(5deg);
+  }
+  70% {
+    transform: rotate(-5deg);
+  }
+  100% {
+    transform: rotate(-4deg);
+  }
+}
+
+/*
+ * Tailwind 4 gives buttons the default cursor; links keep the hand. A clickable button that shows an
+ * arrow reads as dead (CEO, 12/11: the rail's collapse and create buttons). Every enabled button, and
+ * anything acting as one, shows the hand; a disabled one keeps the default.
+ */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+}
+
+/*
+ * The cursor decides where the eyes go; the family's own side-to-side glance steps aside.
+ * Kept after the face family's own rules so this wins by source order, with no !important (#321).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .fr-face[data-look] .turno-face-eyeg {
+    animation: none;
+    transform: translate(
+      calc(var(--look-x, 0) * 2.8px),
+      calc(var(--look-y, 0) * 2px)
+    );
+    transition: transform 0.16s ease-out;
+  }
+}
+
+/*
+ * COPY NEVER SITS INSIDE THE BLOCK (#469, the CEO's rule). It goes below the terminal window, outside
+ * its border, against its right edge. This replaces the top band of #375, where the actions row was
+ * pulled up over the block with `margin-top: -2.25rem`: in a block with no language there was no band
+ * to land in, so the button sat on the code's first line.
+ *
+ * The structure Streamdown draws cannot be changed from here, so the roles are swapped instead:
+ *
+ *   code-block            a wrapper with NO frame of its own
+ *     code-block-header   the language, as a caption, only when there is one
+ *     actions row         below the frame — a flex `order` moves it after the code
+ *     code-block-body     THE frame: border, radius, ground, the code inside
+ *
+ * Nothing is positioned over anything: the three are flex items in one column.
+ */
+[data-streamdown="code-block"] {
+  gap: 0.375rem;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+/*
+ * The language is a caption above the frame, not a band inside it. In muted small text, it reads as
+ * the label of the box under it. A block with no language has no caption at all — the empty strip
+ * that used to sit over the code is gone.
+ */
+[data-streamdown="code-block-header"] {
+  order: 1;
+  height: auto;
+  padding: 0 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--muted-foreground);
+}
+[data-streamdown="code-block-header"] > span {
+  margin-left: 0;
+}
+[data-streamdown="code-block"][data-language=""]
+  > [data-streamdown="code-block-header"] {
+  display: none;
+}
+/*
+ * The frame, and the code inside it. One box, as the reference draws it. The padding is on the `pre`
+ * rather than here, so the frame's own right edge is where the actions row can line up: a padded box
+ * would put the button short of the border it sits under.
+ */
+[data-streamdown="code-block"] > div:last-child {
+  order: 2;
+  /*
+   * WHOLE PIXELS, OR THE RIGHT EDGE VANISHES (#469 review). The frame's right edge landed on 966.3px
+   * at 1440: a 1px border then occupies 966.3→967.3, and only the 0.3 inside the box is painted, so
+   * the right edge came out as a faint 70% line and read as missing. At 390 the edge falls on a whole
+   * pixel and it was there — which is exactly what the review saw. Taking the third of a pixel off the
+   * width moves the edge to 966.0 and the border is painted whole, measured at both widths in light
+   * and dark. An inset ring was tried first and is cut by the same fractional edge.
+   */
+  border: 1px solid var(--border);
+  width: round(down, 100%, 1px);
+  border-radius: 0.75rem;
+  background: var(--sidebar);
+  padding: 0;
+  overflow: hidden;
+}
+[data-streamdown="code-block"] > div:last-child > pre {
+  padding: 0.75rem 1rem;
+}
+/*
+ * The actions: in normal flow AFTER the frame, so they cannot cover the code. Right-aligned to the
+ * frame's edge, on the page's own ground rather than on the block's.
+ */
+[data-streamdown="code-block"]
+> div:has(> [data-streamdown="code-block-actions"]) {
+  order: 3;
+  position: static;
+  inset: auto;
+  height: auto;
+  margin: 0;
+  /* No inset of its own: the button's right edge is the frame's right edge, to the pixel. */
+  padding: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+[data-streamdown="code-block-actions"] {
+  border-color: transparent;
+  background: transparent;
+  backdrop-filter: none;
+  gap: 0;
+  padding: 0;
+}
+/*
+ * The button itself: a quiet, small control. It keeps the border and the background off so it reads
+ * as a word beside the block rather than as a second box, and takes a hover ground of its own.
+ */
+[data-streamdown="code-block-copy-button"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--muted-foreground);
+}
+[data-streamdown="code-block-copy-button"]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+[data-streamdown="code-block-copy-button"]::after {
+  content: var(--code-copy-label, "");
+}
+/* A long line scrolls inside the frame, never widening the message. */
+[data-streamdown="code-block"] > div:last-child pre {
+  margin: 0;
+  overflow-x: auto;
+}
+
+/*
+ * A field under 16px makes iOS Safari zoom the page when it is focused, and the page stays zoomed
+ * (#461). Touch screens only, so the desktop keeps its 14px. Not `maximum-scale` on the viewport:
+ * that also blocks pinch-zoom on Android. `!important` because a utility such as `.text-sm` on the
+ * field is more specific than an element selector.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable="false"]) {
+    /* biome-ignore lint/complexity/noImportantStyles: a utility such as .text-sm on the field outranks an element selector */
+    font-size: 16px !important;
+  }
+}
+
+/*
+ * On a phone the Tasks screen is the list, and the app frame already carries its title, search and
+ * the one primary action. The desk's page bar (search field, Quadro|Lista, filters, group) would be
+ * a second, cut row above the pills the list draws; the drawing has the pills alone (#702).
+ */
+@media (max-width: 899px) {
+  [data-slot="board-page"] [data-slot="page-bar"] {
+    display: none;
+  }
+}
+
+/* The select's chevron is an icon, but the checker reads its text colour: the muted token clears
+   4.5:1 on the card while the old faint one sat at 3.56:1 (#702). */
+[data-slot="select-trigger"] svg {
+  color: var(--text-muted);
+}
+
+/* The open task's selects carry the status name; the strong ink is the readable token (#702). */
+[data-slot="select-value"] {
+  color: var(--text-strong);
+}
+
+/* Keep keyboard focus visible when the OS forces high-contrast colours (#808). */
+@media (forced-colors: active) {
+  :is(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex="-1"]),
+    [role="button"],
+    [role="menuitem"],
+    [role="option"],
+    [role="tab"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"]
+  ):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

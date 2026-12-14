@@ -1,0 +1,14 @@
+{
+  "extends": "../../app/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["bun"],
+    "baseUrl": "../../app",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@openbot/shared/*": ["../shared/*"]
+    }
+  },
+  "include": ["*.ts", "lib/**/*.ts"],
+  "exclude": ["preview"]
+}

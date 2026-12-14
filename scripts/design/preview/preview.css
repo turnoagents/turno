@@ -1,0 +1,10 @@
+/*
+ * The bench draws the generated screen with the app's own stylesheet, on a page of its own: this
+ * folder is never part of the app's build, so nothing here reaches the bundle.
+ *
+ * `@source` is needed because the Tailwind plugin scans this folder, and the classes the screen
+ * borrows live in `app/src`.
+ */
+@import "../../../app/src/styles.css";
+
+@source "../../../app/src";

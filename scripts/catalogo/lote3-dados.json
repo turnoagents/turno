@@ -1,0 +1,138 @@
+{
+  "_nota": "Lote 3 do catálogo de Conexões (12/11/2026): os 22 restantes que passam nas regras (sem link de documentação pendente, sem client_secret). Mesmo formato dos lotes 1 e 2.",
+  "_categorias": {
+    "Data and analytics": "Dados e análises"
+  },
+  "context7": {
+    "titulo": "Context7",
+    "categoria": "Development and hosting",
+    "resumo": "Look up current documentation for libraries and frameworks.",
+    "resumo_pt": "Consulte documentação atualizada de bibliotecas e frameworks."
+  },
+  "huggingface": {
+    "titulo": "Hugging Face",
+    "categoria": "Development and hosting",
+    "resumo": "Search models, datasets and Spaces on Hugging Face.",
+    "resumo_pt": "Pesquise modelos, datasets e Spaces no Hugging Face."
+  },
+  "21st": {
+    "titulo": "21st.dev",
+    "categoria": "Development and hosting",
+    "resumo": "Find and generate UI components for your app.",
+    "resumo_pt": "Encontre e gere componentes de interface para o seu app."
+  },
+  "agentmail": {
+    "titulo": "AgentMail",
+    "categoria": "Automation",
+    "resumo": "Give agents their own email inboxes.",
+    "resumo_pt": "Dê caixas de e-mail próprias aos agentes."
+  },
+  "aleph": {
+    "titulo": "Aleph",
+    "categoria": "Data and analytics",
+    "resumo": "Query and analyze your business data.",
+    "resumo_pt": "Consulte e analise os dados do seu negócio."
+  },
+  "artie": {
+    "titulo": "Artie",
+    "categoria": "Data and analytics",
+    "resumo": "Query your data warehouse in plain language.",
+    "resumo_pt": "Consulte seu data warehouse em linguagem simples."
+  },
+  "base44": {
+    "titulo": "Base44",
+    "categoria": "Development and hosting",
+    "resumo": "Build and edit apps with Base44.",
+    "resumo_pt": "Crie e edite apps no Base44."
+  },
+  "brightdata": {
+    "titulo": "Bright Data",
+    "categoria": "Web search and data",
+    "resumo": "Scrape and search public web data at scale.",
+    "resumo_pt": "Extraia e pesquise dados públicos da web em escala."
+  },
+  "buildkite": {
+    "titulo": "Buildkite",
+    "categoria": "Development and hosting",
+    "resumo": "Look up builds, pipelines and job logs.",
+    "resumo_pt": "Consulte builds, pipelines e logs de jobs."
+  },
+  "clarify": {
+    "titulo": "Clarify",
+    "categoria": "Data and analytics",
+    "resumo": "Search meetings and customer conversations.",
+    "resumo_pt": "Pesquise reuniões e conversas com clientes."
+  },
+  "deepwiki": {
+    "titulo": "DeepWiki",
+    "categoria": "Development and hosting",
+    "resumo": "Ask questions about public GitHub repositories.",
+    "resumo_pt": "Faça perguntas sobre repositórios públicos do GitHub."
+  },
+  "floot": {
+    "titulo": "Floot",
+    "categoria": "Development and hosting",
+    "resumo": "Build and edit apps with Floot.",
+    "resumo_pt": "Crie e edite apps no Floot."
+  },
+  "grafana": {
+    "titulo": "Grafana",
+    "categoria": "Development and hosting",
+    "resumo": "Query dashboards, metrics and alerts in Grafana.",
+    "resumo_pt": "Consulte painéis, métricas e alertas no Grafana."
+  },
+  "hex": {
+    "titulo": "Hex",
+    "categoria": "Data and analytics",
+    "resumo": "Query data and run analyses in Hex notebooks.",
+    "resumo_pt": "Consulte dados e rode análises em notebooks do Hex."
+  },
+  "incidentio": {
+    "titulo": "incident.io",
+    "categoria": "Development and hosting",
+    "resumo": "Manage incidents, on-call and follow-ups.",
+    "resumo_pt": "Gerencie incidentes, plantões e ações de acompanhamento."
+  },
+  "launchdarkly": {
+    "titulo": "LaunchDarkly",
+    "categoria": "Development and hosting",
+    "resumo": "Manage feature flags and their rollouts.",
+    "resumo_pt": "Gerencie feature flags e seus lançamentos graduais."
+  },
+  "speko": {
+    "titulo": "Speko",
+    "categoria": "Automation",
+    "resumo": "Run browser-based agent tasks.",
+    "resumo_pt": "Execute tarefas de agentes em navegador."
+  },
+  "statsig": {
+    "titulo": "Statsig",
+    "categoria": "Development and hosting",
+    "resumo": "Manage feature gates, experiments and metrics.",
+    "resumo_pt": "Gerencie feature gates, experimentos e métricas."
+  },
+  "superme": {
+    "titulo": "SuperMe",
+    "categoria": "Web search and data",
+    "resumo": "Search and organize your personal research.",
+    "resumo_pt": "Pesquise e organize sua pesquisa pessoal."
+  },
+  "svelte": {
+    "titulo": "Svelte",
+    "categoria": "Development and hosting",
+    "resumo": "Look up Svelte and SvelteKit docs and examples.",
+    "resumo_pt": "Consulte documentação e exemplos de Svelte e SvelteKit."
+  },
+  "tinyfish": {
+    "titulo": "TinyFish",
+    "categoria": "Automation",
+    "resumo": "Run web automation tasks with AI agents.",
+    "resumo_pt": "Execute automações na web com agentes de IA."
+  },
+  "twilio-docs": {
+    "titulo": "Twilio Docs",
+    "categoria": "Development and hosting",
+    "resumo": "Look up Twilio docs and code examples.",
+    "resumo_pt": "Consulte documentação e exemplos de código da Twilio."
+  }
+}

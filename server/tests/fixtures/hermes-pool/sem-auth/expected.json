@@ -1,0 +1,7 @@
+{
+  "_caso": "sem-auth",
+  "_provider": "openai",
+  "accounts": [],
+  "createdId": null,
+  "strategy": "fill_first"
+}

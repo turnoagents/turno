@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["nsis"],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZERDYwNzZBMDJCODY3NkQKUldSdFo3Z0NhZ2ZXL1dYcEZoT3lsa0lyL1JNTzF6b2tNOXVTcXNsb0V1LzIyYW5ldmM4SDhCUFkK",
+      "endpoints": [
+        "https://github.com/turnoagents/releases/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# The Platform's own name, the same for every customer (CEO decision, 11/11). Nothing else in this
+# package names the company.
+tenant:
+  id: empresa-demo
+  product_name: Turno
+# The interface opens in Brazilian Portuguese until a person picks another language.
+default_locale: pt-BR

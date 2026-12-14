@@ -1,0 +1,344 @@
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  /*
+   * Three surfaces, darkest to lightest, the way Linear draws them: the frame (the sidebar's tint,
+   * which the window edge shares), the panel the page sits in, and the white cards on it. The frame
+   * is CopilotKit's pale lavender, the grays lean towards its lilac, the ring is its periwinkle, and
+   * the selected sidebar row is a lilac tint. Only shadcn's own tokens, so a stock shadcn theme drops in.
+   */
+  --background: oklch(0.983 0.003 286.4);
+  --foreground: oklch(0.108 0.015 220.9);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.108 0.015 220.9);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.108 0.015 220.9);
+  --primary: oklch(0.108 0.015 220.9);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.956 0.005 286.3);
+  --secondary-foreground: oklch(0.108 0.015 220.9);
+  --muted: oklch(0.956 0.005 286.3);
+  --muted-foreground: oklch(0.506 0.013 285.9);
+  --accent: oklch(0.956 0.005 286.3);
+  --accent-foreground: oklch(0.108 0.015 220.9);
+  --destructive: oklch(0.504 0.178 22.9);
+  --success: oklch(0.514 0.1 167.2);
+  --border: oklch(0.894 0.014 286.1);
+  --input: oklch(0.894 0.014 286.1);
+  --ring: oklch(0.644 0.167 276.1);
+  --chart-1: oklch(0.869 0.022 252.894);
+  --chart-2: oklch(0.554 0.046 257.417);
+  --chart-3: oklch(0.446 0.043 257.281);
+  --chart-4: oklch(0.372 0.044 257.287);
+  --chart-5: oklch(0.279 0.041 260.031);
+  --radius: 0.625rem;
+  /*
+   * The pattern behind empty states, in three parts so a customer can change each without touching
+   * a component: the tile (an SVG used as a mask, so only its shapes' opacity matters), its colour,
+   * and how strongly it shows. It is off: the look draws its own empty states.
+   */
+  --empty-pattern: url("./assets/patterns/dot-matrix.svg");
+  --empty-pattern-color: oklch(0.746 0.117 279.9);
+  --empty-pattern-opacity: 0;
+  --sidebar: oklch(0.948 0.011 286.2);
+  --sidebar-foreground: oklch(0.108 0.015 220.9);
+  --sidebar-primary: oklch(0.108 0.015 220.9);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.832 0.085 281.4 / 30%);
+  --sidebar-accent-foreground: oklch(0.108 0.015 220.9);
+  --sidebar-border: oklch(0.894 0.014 286.1);
+  --sidebar-ring: oklch(0.644 0.167 276.1);
+}
+
+.dark {
+  color-scheme: dark;
+  --empty-pattern-color: oklch(0.832 0.085 281.4);
+  --empty-pattern-opacity: 0;
+  /* The same three surfaces on a near-black plum ground: the frame darkest, the cards lightest. */
+  --background: oklch(0.182 0.023 296.6);
+  --foreground: oklch(0.956 0.005 286.3);
+  --card: oklch(0.212 0.028 297.1);
+  --card-foreground: oklch(0.956 0.005 286.3);
+  --popover: oklch(0.212 0.028 297.1);
+  --popover-foreground: oklch(0.956 0.005 286.3);
+  --primary: oklch(0.956 0.005 286.3);
+  --primary-foreground: oklch(0.108 0.015 220.9);
+  /* Lighter than the cards, as shadcn's dark fills are, so a button or badge never reads as a hole. */
+  --secondary: oklch(0.253 0.032 297.6);
+  --secondary-foreground: oklch(0.956 0.005 286.3);
+  --muted: oklch(0.253 0.032 297.6);
+  --muted-foreground: oklch(0.69 0.017 285.9);
+  --accent: oklch(0.28 0.037 297.7);
+  --accent-foreground: oklch(0.956 0.005 286.3);
+  --destructive: oklch(0.792 0.121 16.4);
+  --success: oklch(0.832 0.13 170.1);
+  --border: oklch(0.28 0.035 298.6);
+  --input: oklch(0.28 0.035 298.6);
+  --ring: oklch(0.713 0.151 277.7);
+  --chart-1: oklch(0.869 0.022 252.894);
+  --chart-2: oklch(0.554 0.046 257.417);
+  --chart-3: oklch(0.446 0.043 257.281);
+  --chart-4: oklch(0.372 0.044 257.287);
+  --chart-5: oklch(0.279 0.041 260.031);
+  --sidebar: oklch(0.156 0.017 295.8);
+  --sidebar-foreground: oklch(0.956 0.005 286.3);
+  --sidebar-primary: oklch(0.956 0.005 286.3);
+  --sidebar-primary-foreground: oklch(0.108 0.015 220.9);
+  --sidebar-accent: oklch(0.832 0.085 281.4 / 12%);
+  --sidebar-accent-foreground: oklch(0.956 0.005 286.3);
+  --sidebar-border: oklch(0.28 0.035 298.6);
+  --sidebar-ring: oklch(0.713 0.151 277.7);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  position: relative;
+  min-width: 20rem;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+  /* "Inter Variable" is the face @fontsource-variable/inter loads; plain Inter matches only one installed locally. */
+  font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * THERE IS DELIBERATELY NO `button, input, textarea, select { font: inherit }` HERE.
+ *
+ * Form controls do need it — Chrome otherwise draws them in its own ~13.3px system font — and
+ * Tailwind's Preflight already does exactly that, inside `@layer base`, where a utility can still
+ * override it. A second copy written here would sit in NO layer, and an unlayered rule outranks
+ * every layered one no matter how specific: a bare `input` selector beats `.text-sm`. That is not a
+ * specificity fight anybody wins, because layers are resolved before specificity is even consulted.
+ *
+ * One was here, and it silently disabled every `text-*` on every button, input, textarea and select
+ * in the app. Nothing looked broken; the sizes were simply never applied, and the labels — which are
+ * not in that selector list — rendered a size smaller than the fields they belonged to.
+ */
+
+/*
+ * Text is sized on a 15px base while everything else is on Tailwind's 16px rem.
+ *
+ * The root stays at the browser's 16px so spacing, sizes and radii land on Tailwind's 4px grid
+ * (`p-4` is 16px, `h-8` is 32px). Only type keeps the scale it had under the old 15px root: each
+ * size below is Tailwind's default multiplied by 15/16, so `text-sm` is still 13.125px. Line
+ * heights are Tailwind's own unitless ratios and scale with them. `body` reads `--text-base`, so
+ * unclassed text is 15px too.
+ */
+/*
+ * Turno Design System v1.1 (CEO, 20/11/2026).
+ *
+ * The scales below replace the old 15/16 Tailwind scale: 11, 12, 13, 14, 15, 20, 22 and 28 px,
+ * rounded as the README's table says. The twelve role utilities (`text-title-display` … 
+ * `text-caption-micro`) carry the weight and line height of each style, so a screen can name the
+ * style instead of rebuilding it. `--text-4xl` stays only for the screens that still use it.
+ *
+ * The semantic colours (`--color-bg-canvas`, `--color-text-strong`, …) mirror the README's tokens
+ * one for one; their values live in `styles/app-look.css` as `--bg-canvas`, `--text-strong`, …
+ *
+ * OBSOLETE, still in use (removed only when the last screen leaves them): `--background`,
+ * `--foreground`, `--card`, `--popover`, `--primary`, `--secondary`, `--muted`, `--accent`,
+ * `--destructive`, `--success`, `--border`, `--input`, `--ring`, `--chart-*`, `--sidebar*`,
+ * `--app-*` and `--ws-*` (see the delivery's `variaveis-antigas.md`).
+ */
+@theme inline {
+  /* The old utility names, on the design system's sizes. */
+  --text-xs: 0.6875rem; /* 11px */
+  --text-xs--line-height: 0.875rem; /* 14px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-sm--line-height: 1.25rem; /* 20px */
+  --text-base: 0.875rem; /* 14px */
+  --text-base--line-height: 1.375rem; /* 22px */
+  --text-lg: 0.9375rem; /* 15px */
+  --text-lg--line-height: 1.375rem; /* 22px */
+  --text-xl: 1.25rem; /* 20px */
+  --text-xl--line-height: 1.625rem; /* 26px */
+  --text-2xl: 1.375rem; /* 22px */
+  --text-2xl--line-height: 1.75rem; /* 28px */
+  --text-3xl: 1.75rem; /* 28px */
+  --text-3xl--line-height: 2.125rem; /* 34px */
+  --text-4xl: 2.109375rem; /* 33.75px, legacy */
+  --text-4xl--line-height: 1.2;
+
+  /* The eleven styles of the README, with their weight and line height. */
+  --text-caption-micro: 0.6875rem; /* 11/14, +2% */
+  --text-caption-micro--line-height: 0.875rem;
+  --text-caption-micro--letter-spacing: 0.02em;
+  --text-caption-micro--font-weight: 500;
+  --text-caption: 0.75rem; /* 12/16 */
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 400;
+  --text-label-small: 0.75rem; /* 12/16 */
+  --text-label-small--line-height: 1rem;
+  --text-label-small--font-weight: 500;
+  --text-label: 0.8125rem; /* 13/20 */
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 500;
+  --text-body-small: 0.8125rem; /* 13/20 */
+  --text-body-small--line-height: 1.25rem;
+  --text-body-small--font-weight: 400;
+  --text-body: 0.875rem; /* 14/22 */
+  --text-body--line-height: 1.375rem;
+  --text-body--font-weight: 400;
+  --text-title-item: 0.875rem; /* 14/20 */
+  --text-title-item--line-height: 1.25rem;
+  --text-title-item--font-weight: 500;
+  --text-title-section: 0.9375rem; /* 15/22 */
+  --text-title-section--line-height: 1.375rem;
+  --text-title-section--font-weight: 600;
+  --text-title-page-mobile: 1.25rem; /* 20/26 */
+  --text-title-page-mobile--line-height: 1.625rem;
+  --text-title-page-mobile--font-weight: 600;
+  --text-title-page: 1.375rem; /* 22/28 */
+  --text-title-page--line-height: 1.75rem;
+  --text-title-page--font-weight: 600;
+  --text-title-display: 1.75rem; /* 28/34 */
+  --text-title-display--line-height: 2.125rem;
+  --text-title-display--font-weight: 600;
+
+  --font-heading: var(--font-sans);
+  --font-sans: "Inter Variable", sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+
+  /* Design system v1.1, one class per token (`bg-bg-canvas`, `text-text-strong`, …). */
+  --color-bg-canvas: var(--bg-canvas);
+  --color-bg-sidebar: var(--bg-sidebar);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-sunken: var(--bg-sunken);
+  --color-bg-muted: var(--bg-muted);
+  --color-bg-hover: var(--bg-hover);
+  --color-bg-selected: var(--bg-selected);
+  --color-bg-inverse: var(--bg-inverse);
+  --color-text-strong: var(--text-strong);
+  --color-text-default: var(--text-default);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-text-inverse: var(--text-inverse);
+  --color-text-brand: var(--text-brand);
+  --color-text-danger: var(--text-danger);
+  --color-text-success: var(--text-success);
+  --color-text-warning: var(--text-warning);
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
+  --color-border-focus: var(--border-focus);
+  --color-action-primary: var(--action-primary);
+  --color-action-primary-hover: var(--action-primary-hover);
+  --color-action-on-primary: var(--action-on-primary);
+  --color-action-secondary: var(--action-secondary);
+  --color-action-secondary-hover: var(--action-secondary-hover);
+  --color-action-danger-soft: var(--action-danger-soft);
+  --color-brand-violet: var(--brand-violet);
+  --color-brand-on-violet: var(--brand-on-violet);
+  --color-status-online: var(--status-online);
+  --color-status-away: var(--status-away);
+  --color-status-offline: var(--status-offline);
+  --color-status-info: var(--status-info);
+  --color-status-danger: var(--status-danger);
+  --color-tint-success: var(--tint-success);
+  --color-tint-warning: var(--tint-warning);
+  --color-tint-danger: var(--tint-danger);
+  --color-tint-info: var(--tint-info);
+  --color-icon-default: var(--icon-default);
+  --color-icon-active: var(--icon-active);
+  --color-chat-user: var(--chat-user);
+  --color-chat-bot: var(--chat-bot);
+  --color-overlay-scrim: var(--overlay-scrim);
+
+  /* The five shadows of the README: Cartão, Menu, Modal, Painel lateral and Composer. */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-menu: 0 4px 16px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.06);
+  --shadow-modal: 0 16px 48px rgb(0 0 0 / 0.16);
+  --shadow-panel: -8px 0 28px rgb(32 38 52 / 0.09);
+  --shadow-composer: 0 3px 14px rgb(0 0 0 / 0.06);
+
+  /* Radii: xs 4, sm 6, md 8, lg 12, xl 16. */
+  --radius: 0.5rem;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground text-base;
+  }
+  html {
+    @apply font-sans;
+  }
+
+  ::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 5px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+
+/*
+ * Row descriptions wrap on sense rather than on width.
+ *
+ * Here rather than on the `ItemDescription` primitive, which is where this started. The reason was
+ * that the primitive was vendored and the next `shadcn add item` would silently remove anything put
+ * inside it; the primitives are the repository's own now, so that is no longer true. It stays here
+ * because it belongs with the other layout rules rather than inside one primitive.
+ *
+ * The primitive already emits the attribute this selects, so nothing has to be edited for it to
+ * apply, and nothing upstream can take it away.
+ */
+[data-slot="item-description"] {
+  text-wrap: pretty;
+}

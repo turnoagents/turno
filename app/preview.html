@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prévia do Turno</title>
+    <link href="./favicon.svg" rel="icon" type="image/svg+xml" />
+    <link href="./apple-touch-icon.png" rel="apple-touch-icon" />
+    <script>
+      // Follow the hosting site's theme; standalone previews use ?theme=light.
+      const root = document.documentElement;
+      const queryLight = new URLSearchParams(window.location.search).get("theme") === "light";
+      const applyTheme = (light) => {
+        root.classList.toggle("dark", !light);
+        root.style.colorScheme = light ? "light" : "dark";
+      };
+      applyTheme(queryLight);
+      try {
+        const parentRoot = window.parent !== window ? window.parent.document.documentElement : null;
+        if (parentRoot?.dataset.theme) {
+          const sync = () => applyTheme(parentRoot.dataset.theme === "light");
+          sync();
+          new MutationObserver(sync).observe(parentRoot, { attributes: true, attributeFilter: ["data-theme"] });
+        }
+      } catch { /* Cross-origin hosts keep the query setting. */ }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/preview/main.tsx"></script>
+  </body>
+</html>

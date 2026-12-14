@@ -1,0 +1,722 @@
+/*
+ * THE APP'S OWN LOOK (#397). The tokens and rules that used to belong to a separately named look now
+ * belong to the app itself: one interface, no switch, no `data-skin`.
+ *
+ * The tokens below are the app's palette — the values every screen already draws. The rules after
+ * them dress the frame's page slot (`[data-page]`) and its chrome (`[data-app-chrome]`).
+ */
+:root {
+  /* File-type icon tokens (#359 Figma) */
+  --file-sheet: #059669;
+  --file-doc: #0284c7;
+  --file-ppt: #ea580c;
+  --file-pdf: #dc2626;
+  --file-md: #475569;
+  --file-code: #d97706;
+  --file-zip: #a16207;
+  --file-image: #7c3aed;
+  --file-audio: #db2777;
+  --file-video: #4f46e5;
+  --file-generic: #666666;
+  --file-icon-bg-alpha: 10%;
+  color-scheme: light;
+  /*
+   * Turno Design System v1.1 (CEO, 20/11/2026). The semantic names of the README, pointing at the
+   * app's existing values so no screen changes drawing in DS-1. New names with no old equivalent
+   * (text/warning, status/danger, the hover actions and the tints) carry their own values.
+   *
+   * The old variables below stay: every screen still reads them, and #336/#340 migrate the screens.
+   * They are marked obsolete in `app/src/theme.css`.
+   */
+  --bg-canvas: var(--background);
+  --bg-sidebar: var(--ws-sidebar);
+  --bg-surface: var(--card);
+  --bg-sunken: var(--app-pane);
+  --bg-muted: var(--muted);
+  --bg-hover: var(--accent);
+  --bg-selected: var(--app-active);
+  --bg-inverse: #242424;
+  --text-strong: var(--ws-ink);
+  --text-default: var(--foreground);
+  --text-muted: var(--muted-foreground);
+  --text-faint: var(--ws-label);
+  --text-inverse: #ffffff;
+  --text-brand: var(--sidebar-accent-foreground);
+  --text-danger: var(--destructive);
+  --text-success: var(--success);
+  --text-warning: #8a5a12;
+  --border-default: var(--border);
+  --border-strong: var(--input);
+  --border-focus: var(--ring);
+  --action-primary: var(--primary);
+  --action-primary-hover: #3a3a3a;
+  --action-on-primary: var(--primary-foreground);
+  --action-secondary: var(--secondary);
+  --action-secondary-hover: #e7e7e7;
+  --action-danger-soft: rgb(162 61 53 / 0.1);
+  --brand-violet: var(--ws-brand);
+  --brand-on-violet: #ffffff;
+  --status-online: var(--ws-online);
+  --status-away: var(--ws-away);
+  --status-offline: var(--ws-offline);
+  --status-info: var(--ws-badge);
+  --status-danger: #c4473d;
+  --tint-success: #1fa97a1a;
+  --tint-warning: rgb(212 149 42 / 0.12);
+  --tint-danger: #c4473d1a;
+  --tint-info: rgb(29 143 232 / 0.1);
+  --icon-default: var(--icon-ink);
+  --icon-active: var(--icon-ink-active);
+  --chat-user: var(--app-user-bubble);
+  --chat-bot: var(--app-bot-bubble);
+  --overlay-scrim: var(--app-scrim);
+  /* The chosen option of the one SegmentedControl: white on the grey track in light. */
+  --segment-active: var(--card);
+  --segment-active-ink: var(--ws-ink);
+  --background: #ffffff;
+  --foreground: #333641;
+  --card: #ffffff;
+  --card-foreground: #333641;
+  --popover: #ffffff;
+  --popover-foreground: #333641;
+  --primary: #242424;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f1f1;
+  --secondary-foreground: #242424;
+  --muted: #f5f5f5;
+  --muted-foreground: #6b6b6b;
+  --accent: #f1f1f1;
+  --accent-foreground: #242424;
+  --destructive: #a23d35;
+  --success: #3d7e75;
+  --border: #e7e7e7;
+  --input: #dedede;
+  --ring: #242424;
+  --chart-1: #3d7e75;
+  --chart-2: #7285d5;
+  --chart-3: #c98a4b;
+  --chart-4: #9b82c9;
+  --chart-5: #8cac91;
+  --radius: 0.5625rem;
+  --sidebar: #f9f9f9;
+  --sidebar-foreground: #242424;
+  --sidebar-primary: #242424;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eeeff7;
+  --sidebar-accent-foreground: #596aa9;
+  --sidebar-border: #e7e7e7;
+  --sidebar-ring: #242424;
+
+  /*
+   * The sidebar's type, the same as Settings' menu: rows at 14 px in the main text colour and
+   * normal weight, section labels at 12 px in the secondary colour and not in capitals. Change the
+   * size or the colour here, not in a screen.
+   */
+  --app-text-row: 14px;
+  --app-text-label: 12px;
+  --app-font:
+    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --app-rail: #f5f5f5;
+  --app-sidebar: #f9f9f9;
+  --app-topbar: #ffffff;
+  --app-pane: #fafafa;
+  --app-line: #e7e7e7;
+  --app-hover: #f4f4f9;
+  --app-active: #eeeff7;
+  --app-active-ink: #596aa9;
+  --app-tag: #edf1e7;
+  --app-tag-ink: #526249;
+  --app-nav-ink: #333641;
+  --icon-stroke: 1.25;
+  --icon-ink: #667085;
+  --icon-ink-active: #4a3fb0;
+  --icon-ink-warn: #b87513;
+  --approval-border: rgb(120 120 140 / 0.14);
+  --app-dot-ink: #333641;
+  --app-new-chat-ink: #333641;
+  --app-label: #6b6b6b;
+  --app-muted: #6b6b6b;
+  --app-faint: #6b6b6b;
+  --app-icon: #878a99;
+  --app-rail-icon: #555555;
+  --app-teal: #438c81;
+  --app-crumb: #6b6b6b;
+  --app-crumb-ink: #333641;
+  --app-toggle-ink: #6b6b6b;
+  --app-pause-ink: #6b6b6b;
+  --app-menu-ink: #333333;
+  --app-tab: #ededed;
+  --app-scrim: #2f34464d;
+  --app-pane-shadow: -8px 0 28px #20263418;
+  --app-user-bubble: #efefed;
+  --app-user-bubble-ink: #1b1b1b;
+  --app-bot-bubble: #f6f6f4;
+  --app-assistant-ink: #373737;
+  --app-composer-surface: var(--background);
+  --app-composer-ink: #18181b;
+  --app-composer-line: #dedede;
+  --app-composer-shadow: 0 3px 14px #00000006;
+  --app-composer-focus: #8f8f8f;
+  --app-composer-focus-ring: #0000000f;
+  /*
+   * THE CARET'S OWN COLOUR (#440). It inherited the text's ink, which on the dark skin is #b2b5c1 —
+   * all but the same value as the hint beside it (#a4a4a4), so an empty field read as "no caret".
+   * Full ink at each end: #000 here, #fff on the dark skin.
+   */
+  --app-composer-caret: #000000;
+  --app-send-on: #18181b;
+  --app-send-on-hover: #000000;
+  --app-send-on-ink: #ffffff;
+  --app-send-off: #ececec;
+  --app-send-off-ink: #9a9a9a;
+  --app-persona-ink: #747474;
+  --app-text-button: #707484;
+  --app-avatar: #eeeae1;
+  --app-avatar-line: #e2dfd8;
+  --app-avatar-ink: #6d675d;
+  --app-error-ink: #8b6a61;
+
+  /*
+   * UI-V2 (#300), the single workspace sidebar. Dark is measured on the CEO's reference
+   * (ui-v2-referencia-ceo.png); light is derived from this theme's own greys: the sidebar a step
+   * under the page, the row you are on a step above the sidebar, one line colour for both.
+   */
+  --ws-sidebar: #f9f9f9;
+  --ws-main: #ffffff;
+  --ws-line: #e7e7e7;
+  --ws-hover: #f1f1f1;
+  --ws-row-active: #ffffff;
+  --ws-row-active-line: #e2e2e2;
+  --ws-ink: #1b1b1b;
+  --ws-nav: #5f5f5f;
+  --ws-muted: #7a7a7a;
+  --ws-label: #8a8a8a;
+  --ws-icon: #6b6b6b;
+  --ws-chevron: #9a9a9a;
+  --ws-brand: #7f65e8;
+  --ws-brand-ink: #ffffff;
+  --ws-online: #1fa97a;
+  --ws-away: #d4952a;
+  --ws-offline: #b4b4b4;
+  --ws-user: #d9dbcc;
+  --ws-user-ink: #2a2a28;
+  --ws-pill: #ececec;
+  --ws-badge: #1d8fe8;
+}
+
+.dark {
+  /* File-type icon tokens (#359 Figma dark) */
+  --file-sheet: #34d399;
+  --file-doc: #38bdf8;
+  --file-ppt: #fb923c;
+  --file-pdf: #f87171;
+  --file-md: #cbd5e1;
+  --file-code: #fbbf24;
+  --file-zip: #facc15;
+  --file-image: #a78bfa;
+  --file-audio: #f472b6;
+  --file-video: #818cf8;
+  --file-generic: #a1a1a1;
+  --file-icon-bg-alpha: 18%;
+  color-scheme: dark;
+  /* Turno Design System v1.1: the same semantic names, on the dark skin's values. */
+  --bg-canvas: var(--background);
+  --bg-sidebar: var(--ws-sidebar);
+  --bg-surface: var(--card);
+  --bg-sunken: var(--app-pane);
+  --bg-muted: var(--muted);
+  --bg-hover: var(--accent);
+  --bg-selected: var(--app-active);
+  --bg-inverse: #f1f1f0;
+  --text-strong: var(--ws-ink);
+  --text-default: var(--foreground);
+  --text-muted: var(--muted-foreground);
+  --text-faint: var(--ws-label);
+  --text-inverse: #1b1b1b;
+  --text-brand: var(--sidebar-accent-foreground);
+  --text-danger: var(--destructive);
+  --text-success: var(--success);
+  --text-warning: #f0b85a;
+  --border-default: #2c2c2c;
+  --border-strong: var(--input);
+  --border-focus: var(--ring);
+  --action-primary: var(--primary);
+  --action-primary-hover: #d9d9d9;
+  --action-on-primary: var(--primary-foreground);
+  --action-secondary: #262626;
+  --action-secondary-hover: #2e2e2e;
+  --action-danger-soft: rgb(228 135 125 / 0.15);
+  --brand-violet: var(--ws-brand);
+  --brand-on-violet: #ffffff;
+  --status-online: var(--ws-online);
+  --status-away: var(--ws-away);
+  --status-offline: var(--ws-offline);
+  --status-info: var(--ws-badge);
+  --status-danger: #e4877d;
+  --tint-success: #0cb98126;
+  --tint-warning: rgb(240 184 90 / 0.15);
+  --tint-danger: rgb(228 135 125 / 0.15);
+  --tint-info: rgb(56 182 255 / 0.15);
+  --icon-default: var(--icon-ink);
+  --icon-active: var(--icon-ink-active);
+  --chat-user: var(--app-user-bubble);
+  --chat-bot: var(--app-bot-bubble);
+  --overlay-scrim: var(--app-scrim);
+  /* Dark: a step above the #212121 track, and the strong ink, so the choice reads. */
+  --segment-active: #2e2e2e;
+  --segment-active-ink: var(--ws-ink);
+  --background: #171717;
+  /* Full ink, as the chat (CEO 14/12: "um branco vivo que enxerga bem", everywhere). */
+  --foreground: #f1f1f0;
+  --card: #222222;
+  --card-foreground: #f1f1f0;
+  --popover: #242424;
+  --popover-foreground: #f1f1f0;
+  --primary: #c5c5c5;
+  --primary-foreground: #1b1b1b;
+  --secondary: #242424;
+  --secondary-foreground: #f1f1f0;
+  --muted: #212121;
+  --muted-foreground: #a4a4a4;
+  --accent: #262626;
+  --accent-foreground: #f1f1f0;
+  --destructive: #e4877d;
+  --success: #7bb1a8;
+  --border: #2b2b2b;
+  --input: #313131;
+  --ring: #c5c5c5;
+  --chart-1: #7bb1a8;
+  --chart-2: #91a2db;
+  --chart-3: #d9a06a;
+  --chart-4: #b39ddb;
+  --chart-5: #92ad96;
+  --radius: 0.5625rem;
+  --sidebar: #1e1e1e;
+  --sidebar-foreground: #f1f1f0;
+  --sidebar-primary: #c5c5c5;
+  --sidebar-primary-foreground: #1b1b1b;
+  --sidebar-accent: #242429;
+  --sidebar-accent-foreground: #91a2db;
+  --sidebar-border: #2b2b2b;
+  --sidebar-ring: #c5c5c5;
+
+  --app-text-row: 14px;
+  --app-text-label: 12px;
+  --app-font:
+    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --app-rail: #212121;
+  --app-sidebar: #0e0e0e;
+  --app-topbar: #171717;
+  --app-pane: #1e1e1e;
+  --app-line: #2c2c2c;
+  --app-hover: #212124;
+  --app-active: #242429;
+  --app-active-ink: #f2f2f2;
+  --app-tag: transparent;
+  --app-tag-ink: #9caa93;
+  --app-nav-ink: #f1f1f0;
+  --icon-stroke: 1.25;
+  --icon-ink: #9aa0ae;
+  --icon-ink-active: #c4bdff;
+  --icon-ink-warn: #f0b85a;
+  --approval-border: rgb(120 120 140 / 0.16);
+  --app-dot-ink: #b2b5c1;
+  --app-new-chat-ink: #f1f1f0;
+  --app-label: #a4a4a4;
+  --app-muted: #a4a4a4;
+  --app-faint: #a4a4a4;
+  --app-icon: #a1a4b1;
+  --app-rail-icon: #9c9c9c;
+  --app-teal: #76b2a8;
+  --app-crumb: #a4a4a4;
+  --app-crumb-ink: #f1f1f0;
+  --app-toggle-ink: #a4a4a4;
+  --app-pause-ink: #a4a4a4;
+  --app-menu-ink: #f1f1f0;
+  --app-tab: #272727;
+  --app-scrim: #00000080;
+  --app-pane-shadow: -8px 0 28px #00000026;
+  --app-user-bubble: #2c2c2b;
+  --app-user-bubble-ink: #ececea;
+  --app-bot-bubble: #232322;
+  /* A Bot's answer reads as white, not grey (CEO 01/12). */
+  --app-assistant-ink: #dcdee5;
+  --app-composer-surface: #1d1d1f;
+  --app-composer-ink: #ffffff;
+  --app-composer-line: rgb(255 255 255 / 0.12);
+  --app-composer-shadow: 0 3px 14px #0000001a;
+  --app-composer-focus: rgb(255 255 255 / 0.42);
+  --app-composer-focus-ring: rgb(255 255 255 / 0.1);
+  --app-composer-caret: #ffffff;
+  --app-send-on: #ffffff;
+  --app-send-on-hover: #ededed;
+  --app-send-on-ink: #111111;
+  --app-send-off: #272727;
+  --app-send-off-ink: #646464;
+  --app-persona-ink: #a4a4a4;
+  --app-text-button: #a1a5b4;
+  --app-avatar: #2b2823;
+  --app-avatar-line: #32302b;
+  --app-avatar-ink: #a9a49b;
+  --app-error-ink: #bb9d94;
+
+  /*
+   * UI-V2 (#300), measured on the CEO's reference (ui-v2-referencia-ceo.png, 1193px wide, CSS px
+   * 1:1): sidebar #0e0e0e, page #171717, hairline #2c2c2c, the row you are on #191919 with a
+   * #262626 edge, text #f1f1f0 / #999999 / #888888, the workspace's violet, one green for "available".
+   */
+  --ws-sidebar: #0e0e0e;
+  --ws-main: #171717;
+  --ws-line: #2c2c2c;
+  --ws-hover: #141414;
+  --ws-row-active: #191919;
+  --ws-row-active-line: #262626;
+  --ws-ink: #f1f1f0;
+  --ws-nav: #999999;
+  --ws-muted: #888888;
+  --ws-label: #7d7d7d;
+  --ws-icon: #999999;
+  --ws-chevron: #7a7a7a;
+  --ws-brand: #7f65e8;
+  --ws-brand-ink: #ffffff;
+  --ws-online: #0cb981;
+  --ws-away: #f0b85a;
+  --ws-offline: #5a5a5a;
+  --ws-user: #d9dbcc;
+  --ws-user-ink: #2a2a28;
+  --ws-pill: #191919;
+  --ws-badge: #38b6ff;
+}
+
+/* The app sets its type in the system face, not Inter, at a 14px base. */
+:root,
+body {
+  font-family: var(--app-font);
+  font-synthesis: none;
+}
+
+/*
+ * The pages inside the frame, drawn in the app's own look. Each rule reaches only into
+ * `[data-page]`, the frame's page slot, so Settings and Admin keep their own layout in the app's
+ * colours.
+ */
+
+/*
+ * THE PERSON'S MESSAGE IS THE PILL (#375, #396). The Bot's answer is not a bubble at all: the
+ * transcript draws it in the page's own type, so it can hold a long answer, code and tool steps
+ * without a box around them. A rule of 11/11 put the site's grey bubble back on it — background,
+ * padding and a 14/4 radius — and that has to go.
+ *
+ * The theme's colour still belongs to the person's side: the pill takes it, the answer reads as
+ * text.
+ */
+[data-page]
+  [data-slot="bubble"][data-align="end"]
+  > [data-slot="bubble-content"] {
+  background: var(--app-user-bubble);
+  color: var(--app-user-bubble-ink);
+  border-radius: 14px 14px 4px 14px;
+  padding: 6px 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/*
+ * THE ANSWER CARRIES NO BOX, NO PADDING AND NO RADIUS, which is what `ghost` means in the app's own
+ * component. The rule above used to list it beside the question, so a long answer came back inside
+ * a bubble (#396). Anything the look still wants to say about
+ * the answer — the ink it reads in — is said without a surface.
+ */
+[data-page]
+  [data-slot="bubble"][data-align="start"][data-variant="ghost"]
+  > [data-slot="bubble-content"] {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: var(--app-assistant-ink);
+  width: auto;
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/*
+ * OpenBot's pages are reached through the `data-slot` hooks they publish for skins (`composer`,
+ * `composer-send`, `conversation-header`, `composer-column`, `detail-pane*`), never through
+ * their Tailwind classes, so restyling a page cannot quietly break the skin.
+ */
+
+/* The composer pill matches its 48px resting height (24px radius), crisp hairline and subtle lift. */
+[data-page] [data-slot="composer"] {
+  background: var(--app-composer-surface);
+  border-radius: 24px;
+  border-color: var(--app-composer-line);
+  box-shadow: var(--app-composer-shadow);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+/*
+ * THE CARET WITH AN EMPTY FIELD (#440, CEO 22/11). It vanished only when the field was empty, and
+ * three things together did it:
+ *
+ *   1. it took the text's colour, #b2b5c1 on the dark skin, all but identical to the hint's
+ *      #a4a4a4 — so it was drawn, and read as part of the hint;
+ *   2. it began at the hint's own x, so it touched the stem of the "M" and became part of the
+ *      letter;
+ *   3. the hint is painted after the editor, at the same top/left, so it covered half the caret's
+ *      width.
+ *
+ * A caret of its own colour, and a hint moved 3px to the right, leave the caret standing on its own
+ * in the empty field: full ink, with a gap before the first letter. Nothing moves the text when
+ * typing starts, because 3px of hint is not the editor's own layout — the editor stays where it was.
+ *
+ * Reached by `contenteditable` rather than by the package's class names, as this file does
+ * everywhere; the hint is the aria-hidden notice prompt-area paints beside the editor.
+ */
+[data-page] [data-slot="composer-input"] [contenteditable="true"] {
+  color: var(--app-composer-ink);
+  caret-color: var(--app-composer-caret);
+}
+
+[data-page] [data-slot="composer-input"] [contenteditable="true"]:focus {
+  outline: none;
+}
+
+[data-page]
+  [data-slot="composer-input"]
+  [contenteditable="true"]
+  + [aria-hidden="true"] {
+  left: 3px;
+}
+
+/*
+ * FOCUSED MUST LOOK FOCUSED (CEO, 16/11): crisp hairline border and tight 1px ring so clicking the
+ * pill in dark mode draws a clean uniform edge rather than a blurry grey double-halo.
+ */
+[data-page] [data-slot="composer"]:focus-within {
+  border-color: var(--app-composer-focus);
+  box-shadow:
+    0 0 0 1px var(--app-composer-focus-ring),
+    var(--app-composer-shadow);
+}
+
+/* Active send disc uses crisp high-contrast white on dark mode instead of muted grey. */
+[data-page] [data-slot="composer-send"]:not(:disabled) {
+  background: var(--app-send-on);
+  color: var(--app-send-on-ink);
+}
+
+[data-page] [data-slot="composer-send"]:not(:disabled):hover {
+  background: var(--app-send-on-hover);
+}
+
+/* Until there is something to send, the send disc is a pale grey with a grey arrow, not a dimmed ink. */
+[data-page] [data-slot="composer-send"]:disabled {
+  background: var(--app-send-off);
+  color: var(--app-send-off-ink);
+  opacity: 1;
+}
+
+/*
+ * THE PHONE'S TRANSCRIPT IS TIGHTER (#487, #630). The rows are 2px apart inside a speaker's run and
+ * 12px between runs; the scroller's own 12px gap is the desktop rhythm too now, and a person's
+ * message adds another 12px above it. The row margins are `max-md:` for the same reason.
+ */
+@media (max-width: 767px) {
+  [data-slot="message-scroller-content"] {
+    --transcript-row-gap: 0px;
+  }
+}
+
+/*
+ * A conversation's own header row repeated the top bar: the name is in the breadcrumb, and the
+ * computer, details and pause controls are in the top bar. The frame shows one bar, not two.
+ */
+[data-page] [data-slot="conversation-header"] {
+  display: none;
+}
+
+/*
+ * A new conversation is the one place that bar is not a repeat: it is where To: is answered and
+ * changed before the first word. Hiding it left the Bot chosen on the person's behalf with no way
+ * to see or change it.
+ */
+[data-page] [data-slot="conversation-header"][data-new-conversation] {
+  display: flex;
+  height: 52px;
+  border-bottom-color: var(--app-line);
+  background: var(--background);
+}
+
+/* The coworker home steps aside as soon as the conversation has a message to show. */
+[data-page]:has([data-slot="message"]) [data-app-persona] {
+  display: none;
+}
+
+/* Skip layout and paint work for off-screen rows in long sidebar agent lists (#755, #275, #420). */
+[data-testid="app-bot-drag"] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 36px;
+}
+
+/*
+ * Where the conversation column is no wider than its composer, the app still keeps the composer
+ * and its notices off the edges of the pane; OpenBot's runs them flush. 972px is the widest window
+ * at which the 672px column fills the pane beside the rail and sidebar.
+ */
+/* CEO, 13/11: the composer never touches the pane's edges, at any window width. The window-width
+ * query this replaced missed a wide window with the sidebar open, where the pane is narrower than
+ * the column. */
+[data-page] [data-slot="composer-column"] {
+  padding-inline: clamp(16px, 4%, 32px);
+}
+
+/* The transcript keeps the composer's side room, so the bubbles and the bar line up. */
+[data-page] {
+  --conversation-gutter: clamp(16px, 4%, 32px);
+}
+
+/*
+ * A conversation's own Computer pane, which the top bar's computer toggle opens there, dressed as
+ * The detail pane: its grey ground, a ruled 56px header and the title as the selected tab.
+ * Only the Computer gives the pane a title; Bot settings leave it empty and keep a plain header.
+ */
+[data-page] [data-slot="detail-pane"] {
+  background: var(--app-pane);
+  border-left-color: var(--app-line);
+}
+
+[data-page] [data-slot="detail-pane-header"] {
+  height: 56px;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--app-line);
+  background: var(--app-pane);
+}
+
+[data-page] [data-slot="detail-pane-title"]:not(:empty) {
+  width: auto;
+  flex: none;
+  border-radius: 9px;
+  padding: 7px 9px;
+  background: var(--app-tab);
+  color: var(--text-default);
+  font-size: 13px;
+}
+
+/*
+ * A FILE'S TITLE IS NOT A TAB. The pane's title is normally the selected tab and wears the tab
+ * skin; an open file uses the same strip for its name, type and Download button, and the pill
+ * squeezed that row into a grey capsule that ended mid-pane and made the name unreadable on the
+ * light theme. The file title takes the whole strip, in the theme's normal text colour; the type
+ * and size stay muted inside it, and the tabs themselves keep the rule above.
+ */
+[data-page]
+[data-slot="detail-pane-title"]:has(
+  > :is([data-slot="delivered-file-title"], [data-slot="canvas-title"])
+) {
+  flex: 1;
+  width: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+/*
+ * Two-card split layout (#708 r3): page card and detail column card sit side by side on the
+ * sidebar surface with an 8px gap, each with its own border, radius, and canvas background.
+ */
+@media (min-width: 768px) {
+  div:has(> #app-page [data-split-cards]) {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+}
+
+[data-page] [data-split-cards] [data-slot="detail-pane"] {
+  background: var(--bg-canvas);
+  border-color: var(--border-default);
+}
+
+[data-page] [data-split-cards] [data-slot="detail-pane-header"] {
+  height: 52px;
+  padding-left: 16px;
+  padding-right: 8px;
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-canvas);
+}
+
+[data-page] [data-split-cards] [data-slot="detail-pane-title"]:not(:empty) {
+  flex: 1;
+  width: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-strong);
+  font-size: 14px;
+}
+
+/*
+ * Phone screens that draw their own Figma top bar (e.g. Calendar 390): hide the frame's generic
+ * phone-bar and dress the frame's drawer trigger as the 44px circular muted button.
+ */
+@media (max-width: 767px) {
+  div:has(> #app-page [data-phone-own-header]) > [data-slot="phone-bar"] {
+    display: none;
+  }
+
+  [data-app-frame]:has([data-phone-own-header]) [data-slot="phone-menu"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/*
+ * Reduced motion. The frame's own chrome (rail, sidebar, top bar, computer pane, phone drawer) and
+ * the menus, tooltips, sheets and dialogs it opens stop moving: no transitions, no animations.
+ * OpenBot's orb in the rail already stills itself through `useReducedMotion`. No `!important`:
+ * this rule sits in no cascade layer, so it outranks every Tailwind utility as it is.
+ */
+@media (prefers-reduced-motion: reduce) {
+  [data-app-chrome],
+  [data-app-chrome] *,
+  [data-slot="tooltip-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="select-content"],
+  [data-slot="sheet-content"],
+  [data-slot="sheet-overlay"],
+  [data-slot="dialog-content"],
+  [data-slot="dialog-overlay"] {
+    animation: none;
+    transition: none;
+  }
+}
+
+/*
+ * THE CHAT READS IN FULL INK (CEO, 13/12: "não parece ser branco branco, parece um cinza", and the
+ * same for black in light). The theme's --foreground is a soft grey for the chrome; what the person
+ * types and what the agents answer use the workspace ink, #f1f1f0 in dark and #1b1b1b in light.
+ * Children that set their own muted colour (times, steps, hints) keep it.
+ */
+[data-page] [data-slot="composer-input"] [contenteditable="true"],
+[data-page] [data-slot="message-content"] {
+  color: var(--ws-ink);
+}
+
+/* Text selection in the brand's cobalt (Gemini melhoria-selecao-chat; violet swapped for cobalt, 13/12). */
+[data-page] ::selection {
+  background: rgb(51 85 255 / 0.18);
+  color: inherit;
+}
+
+.dark [data-page] ::selection {
+  background: rgb(77 107 255 / 0.36);
+  color: #ffffff;
+}

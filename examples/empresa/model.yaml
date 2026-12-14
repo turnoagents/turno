@@ -1,0 +1,7 @@
+# The package names the provider and the credential reference; the key itself comes from the
+# deployment's vault or from OPENAI_API_KEY, never from this file. EMPRESA_MODEL lets a test
+# deployment point at another model without editing the package.
+model:
+  provider: openai
+  credential_secret_ref: openai-api-key
+  default_model: ${EMPRESA_MODEL:-gpt-6-astra}

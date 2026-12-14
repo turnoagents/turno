@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Turno</title>
+    <link href="/favicon.svg?v=3" rel="icon" type="image/svg+xml" />
+    <link href="/favicon-32.png?v=3" rel="icon" sizes="32x32" type="image/png" />
+    <link href="/favicon.ico?v=3" rel="shortcut icon" />
+    <link href="/apple-touch-icon.png?v=3" rel="apple-touch-icon" />
+    <!-- The installed web app: Android reads the manifest, and iOS this pair instead of it. -->
+    <link href="/manifest.webmanifest" rel="manifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Turno" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- The notch: the app draws to the edges and pads by what the device reports. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Sets the theme before the first paint. Must stay inline and classic:
+         `defer` or `type="module"` runs too late. -->
+    <script>
+      const root = document.documentElement;
+      // localStorage throws in some privacy modes; a theme is not worth taking the app down for.
+      try {
+        // Nothing stored, or "system", follows the system: the choice a Mac app starts with.
+        const stored = window.localStorage.getItem("openbot-theme");
+        const dark =
+          stored === "dark" ||
+          (stored !== "light" &&
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        root.classList.toggle("dark", dark);
+        root.style.colorScheme = dark ? "dark" : "light";
+      } catch {}
+    </script>
+    <style id="turno-boot-style">
+      :root {
+        --boot-bg: #f9f9f9;
+        --boot-strong: #1b1b1b;
+        --boot-muted: #6b6b6b;
+        --boot-faint: #8a8a8a;
+        --boot-text: #333641;
+        --boot-border: #e7e7e7;
+        --boot-btn-bg: #242424;
+        --boot-btn-fg: #ffffff;
+      }
+      html.dark {
+        --boot-bg: #0e0e0e;
+        --boot-strong: #f1f1f0;
+        --boot-muted: #a4a4a4;
+        --boot-faint: #7d7d7d;
+        --boot-text: #b2b5c1;
+        --boot-border: #2c2c2c;
+        --boot-btn-bg: #c5c5c5;
+        --boot-btn-fg: #1b1b1b;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--boot-bg);
+      }
+      #turno-boot {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--boot-bg);
+        font-family: "Inter", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        opacity: 0;
+        visibility: hidden;
+      }
+      #turno-boot[data-visible="true"] {
+        opacity: 1;
+        visibility: visible;
+      }
+      #turno-boot .boot-view {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+      }
+      #turno-boot[data-state="loading"] .boot-loading {
+        display: flex;
+        width: 276px;
+        gap: 20px;
+      }
+      #turno-boot[data-state="reconnecting"] .boot-reconnecting,
+      #turno-boot[data-state="failed"] .boot-failed {
+        display: flex;
+        width: min(420px, calc(100vw - 64px));
+        gap: 16px;
+      }
+      #turno-boot .boot-symbol-lg {
+        width: 88px;
+        height: 88px;
+        display: block;
+        transform-origin: 50% 50%;
+      }
+      #turno-boot .boot-symbol-md {
+        width: 72px;
+        height: 72px;
+        display: block;
+      }
+      #turno-boot .boot-agents {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        width: 276px;
+        height: 36px;
+      }
+      #turno-boot .boot-agent {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+        display: block;
+      }
+      #turno-boot .boot-label {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 16px;
+        color: var(--boot-muted);
+        text-align: center;
+      }
+      #turno-boot .boot-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+      }
+      #turno-boot .boot-title {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 27px;
+        color: var(--boot-strong);
+        text-align: center;
+      }
+      #turno-boot .boot-body {
+        margin: 0;
+        width: 100%;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 20px;
+        color: var(--boot-muted);
+        text-align: center;
+      }
+      #turno-boot .boot-actions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      #turno-boot .boot-btn {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 16px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+      }
+      #turno-boot .boot-btn-primary {
+        border: none;
+        background: var(--boot-btn-bg);
+        color: var(--boot-btn-fg);
+      }
+      #turno-boot .boot-btn-secondary {
+        border: 1px solid var(--boot-border);
+        background: transparent;
+        color: var(--boot-text);
+      }
+      #turno-boot .boot-foot {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 15px;
+        color: var(--boot-faint);
+        text-align: center;
+      }
+      #turno-boot .boot-details {
+        margin: 0;
+        padding: 8px 12px;
+        width: 100%;
+        box-sizing: border-box;
+        border-radius: 8px;
+        border: 1px solid var(--boot-border);
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--boot-muted);
+        word-break: break-word;
+        text-align: left;
+      }
+      #turno-boot .boot-details[hidden] {
+        display: none;
+      }
+
+      /* Motion from Figma 188:323227: symbol intro 0-0.3s + breathe 1.4s loop, 6 agents stagger 0.35s + 0.08s, text 0.95-1.2s. */
+      @keyframes bootSymbolIn {
+        0% {
+          opacity: 0;
+          transform: scale(0.92);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      @keyframes bootSymbolBreathe {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.04);
+        }
+      }
+      @keyframes bootAgentIn {
+        0% {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes bootTextIn {
+        0% {
+          opacity: 0;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+
+      #turno-boot[data-visible="true"][data-state="loading"] .boot-symbol-lg {
+        animation:
+          bootSymbolIn 0.3s ease-out 0s both,
+          bootSymbolBreathe 1.4s ease-in-out 0.3s infinite;
+      }
+      #turno-boot[data-visible="true"][data-state="loading"] .boot-agent {
+        opacity: 0;
+        animation: bootAgentIn 0.3s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+      }
+      #turno-boot[data-visible="true"][data-state="loading"] .boot-agent:nth-child(1) {
+        animation-delay: 0.35s;
+      }
+      #turno-boot[data-visible="true"][data-state="loading"] .boot-agent:nth-child(2) {
+        animation-delay: 0.43s;
+      }
+      #turno-boot[data-visible="true"][data-state="loading"] .boot-agent:nth-child(3) {
+        animation-delay: 0.51s;
+      }
+      #turno-boot[data-visible="true"][data-state="loading"] .boot-agent:nth-child(4) {
+        animation-delay: 0.59s;
+      }
+      #turno-boot[data-visible="true"][data-state="loading"] .boot-agent:nth-child(5) {
+        animation-delay: 0.67s;
+      }
+      #turno-boot[data-visible="true"][data-state="loading"] .boot-agent:nth-child(6) {
+        animation-delay: 0.75s;
+      }
+      #turno-boot[data-visible="true"][data-state="loading"] .boot-label {
+        opacity: 0;
+        animation: bootTextIn 0.25s ease-out 0.95s both;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #turno-boot[data-visible="true"][data-state="loading"] .boot-symbol-lg,
+        #turno-boot[data-visible="true"][data-state="loading"] .boot-agent,
+        #turno-boot[data-visible="true"][data-state="loading"] .boot-label {
+          animation: none;
+          opacity: 1;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="turno-boot" data-state="loading" data-visible="false" aria-live="polite">
+      <div class="boot-view boot-loading" role="status">
+        <svg class="boot-symbol-lg" viewBox="-4 -4 72 72" aria-hidden="true" overflow="visible">
+          <circle cx="32" cy="32" r="32" fill="#6fb0ee" />
+          <g transform="translate(20 23) scale(-0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+          <g transform="translate(33 23) scale(0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+          <g transform="translate(7 8)" fill="none" stroke="#14111f" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.4">
+            <path d="M19.5 25 V35 C19.5 42 24 46.5 31 46.5 C37.5 46.5 42 43.5 45.5 38.5" />
+            <path d="M12 27.5 H27" />
+          </g>
+          <g transform="translate(20 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+          <g transform="translate(33 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+        </svg>
+        <div class="boot-agents" aria-hidden="true">
+          <svg aria-hidden="true" class="boot-agent" viewBox="-4 -4 72 72" overflow="visible">
+            <path d="M32 4l24.5 14v28L32 60 7.5 46V18z" fill="#f08a5a" stroke="#f08a5a" stroke-linejoin="round" stroke-width="9" />
+            <g transform="translate(20 23) scale(-0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(33 23) scale(0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(7 8)" fill="none" stroke="#14111f" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.4"><path d="M19.5 25 V35 C19.5 42 24 46.5 31 46.5 C37.5 46.5 42 43.5 45.5 38.5" /><path d="M12 27.5 H27" /></g>
+            <g transform="translate(20 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+            <g transform="translate(33 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+          </svg>
+          <svg aria-hidden="true" class="boot-agent" viewBox="-4 -4 72 72" overflow="visible">
+            <path d="M20 50c-7 0-12-5-12-11 0-4 2-7 5-9-1-8 5-14 13-14 3 0 6 1 8 3 2-2 5-3 8-3 8 0 14 6 13 14 3 2 5 5 5 9 0 6-5 11-12 11z" fill="#7fd6a3" stroke="#7fd6a3" stroke-linejoin="round" stroke-width="5" transform="translate(-6.4 -4) scale(1.2)" />
+            <g transform="translate(20 23) scale(-0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(33 23) scale(0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(7 8)" fill="none" stroke="#14111f" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.4"><path d="M19.5 25 V35 C19.5 42 24 46.5 31 46.5 C37.5 46.5 42 43.5 45.5 38.5" /><path d="M12 27.5 H27" /></g>
+            <g transform="translate(20 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+            <g transform="translate(33 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+          </svg>
+          <svg aria-hidden="true" class="boot-agent" viewBox="-4 -4 72 72" overflow="visible">
+            <circle cx="32" cy="32" r="32" fill="#f08a5a" />
+            <g transform="translate(20 23) scale(-0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(33 23) scale(0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(7 8)" fill="none" stroke="#14111f" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.4"><path d="M19.5 25 V35 C19.5 42 24 46.5 31 46.5 C37.5 46.5 42 43.5 45.5 38.5" /><path d="M12 27.5 H27" /></g>
+            <g transform="translate(20 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+            <g transform="translate(33 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+            <g fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4"><circle cx="20" cy="23" r="8.1" /><circle cx="33" cy="23" r="8.1" /></g>
+          </svg>
+          <svg aria-hidden="true" class="boot-agent" viewBox="-4 -4 72 72" overflow="visible">
+            <circle cx="32" cy="32" r="32" fill="#df6cc6" />
+            <g transform="translate(20 23) scale(-0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(33 23) scale(0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(7 8)" fill="none" stroke="#14111f" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.4"><path d="M19.5 25 V35 C19.5 42 24 46.5 31 46.5 C37.5 46.5 42 43.5 45.5 38.5" /><path d="M12 27.5 H27" /></g>
+            <g transform="translate(20 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+            <g transform="translate(33 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+            <g><rect x="44.5" y="45" width="19" height="14" rx="3.2" fill="#ffffff" stroke="#1c1f2b" stroke-width="2.2" /><path d="M45.8 47 L54 53.7 L62.2 47" fill="none" stroke="#1c1f2b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></g>
+          </svg>
+          <svg aria-hidden="true" class="boot-agent" viewBox="-4 -4 72 72" overflow="visible">
+            <path d="M20 10c9-5 24-5 32 4 7 8 5 22-3 30-6 6-13 12-23 12C14 56 7 47 8 36c1-9 3-20 12-26z" fill="#f2b84b" stroke="#f2b84b" stroke-linejoin="round" stroke-width="7" transform="translate(-1 0)" />
+            <g transform="translate(20 23) scale(-0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(33 23) scale(0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(7 8)" fill="none" stroke="#14111f" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.4"><path d="M19.5 25 V35 C19.5 42 24 46.5 31 46.5 C37.5 46.5 42 43.5 45.5 38.5" /><path d="M12 27.5 H27" /></g>
+            <g transform="translate(20 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+            <g transform="translate(33 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+          </svg>
+          <svg aria-hidden="true" class="boot-agent" viewBox="-4 -4 72 72" overflow="visible">
+            <circle cx="32" cy="32" r="32" fill="#9a8cf0" />
+            <g transform="translate(20 23) scale(-0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(33 23) scale(0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+            <g transform="translate(7 8)" fill="none" stroke="#14111f" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.4"><path d="M19.5 25 V35 C19.5 42 24 46.5 31 46.5 C37.5 46.5 42 43.5 45.5 38.5" /><path d="M12 27.5 H27" /></g>
+            <g transform="translate(20 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+            <g transform="translate(33 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+            <g><path d="M9 31 C9 14 19 6 32 6 C45 6 55 14 55 31" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="3.6" /><rect x="4" y="27" width="8" height="13" rx="4" fill="#16161a" /><rect x="52" y="27" width="8" height="13" rx="4" fill="#16161a" /><path d="M56 39 C56 47 50 50 44 50" fill="none" stroke="#16161a" stroke-linecap="round" stroke-width="3" /><circle cx="42.5" cy="50" r="2.8" fill="#16161a" /></g>
+          </svg>
+        </div>
+        <p class="boot-label" id="turno-boot-loading-text">Abrindo o Turno…</p>
+      </div>
+
+      <div class="boot-view boot-reconnecting" role="status">
+        <svg class="boot-symbol-md" viewBox="-4 -4 72 72" aria-hidden="true" overflow="visible">
+          <circle cx="32" cy="32" r="32" fill="#6fb0ee" />
+          <g transform="translate(20 23) scale(-0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+          <g transform="translate(33 23) scale(0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+          <g transform="translate(7 8)" fill="none" stroke="#14111f" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.4"><path d="M19.5 25 V35 C19.5 42 24 46.5 31 46.5 C37.5 46.5 42 43.5 45.5 38.5" /><path d="M12 27.5 H27" /></g>
+          <g transform="translate(20 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+          <g transform="translate(33 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+        </svg>
+        <div class="boot-copy">
+          <h1 class="boot-title" id="turno-boot-reconnecting-title">Reconectando ao Turno…</h1>
+          <p class="boot-body" id="turno-boot-reconnecting-body">O servidor está demorando para responder. Tentando de novo em 8 s.</p>
+        </div>
+        <div class="boot-actions">
+          <button type="button" class="boot-btn boot-btn-primary" id="turno-boot-try-now">Tentar agora</button>
+          <button type="button" class="boot-btn boot-btn-secondary" id="turno-boot-reconnecting-details-btn">Ver detalhes</button>
+        </div>
+        <pre class="boot-details" id="turno-boot-reconnecting-details" hidden></pre>
+      </div>
+
+      <div class="boot-view boot-failed" role="alert">
+        <svg class="boot-symbol-md" viewBox="-4 -4 72 72" aria-hidden="true" overflow="visible">
+          <circle cx="32" cy="32" r="32" fill="#6fb0ee" />
+          <g transform="translate(20 23) scale(-0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+          <g transform="translate(33 23) scale(0.886 0.886)"><path d="M-4.2 -6.8 Q0 -8.5 4.2 -6.8" fill="none" stroke="#14111f" stroke-linecap="round" stroke-width="2.4" /></g>
+          <g transform="translate(7 8)" fill="none" stroke="#14111f" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.4"><path d="M19.5 25 V35 C19.5 42 24 46.5 31 46.5 C37.5 46.5 42 43.5 45.5 38.5" /><path d="M12 27.5 H27" /></g>
+          <g transform="translate(20 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+          <g transform="translate(33 23)"><ellipse rx="5.05" ry="5.76" fill="#ffffff" /><circle r="3.35" fill="#14111f" /><circle cx="1.3" cy="-1.3" r="1.07" fill="#ffffff" /></g>
+        </svg>
+        <div class="boot-copy">
+          <h1 class="boot-title" id="turno-boot-failed-title">Não deu para abrir o Turno</h1>
+          <p class="boot-body" id="turno-boot-failed-body">O computador que roda o Turno não respondeu. Confira se ele está ligado e conectado à internet.</p>
+        </div>
+        <div class="boot-actions">
+          <button type="button" class="boot-btn boot-btn-primary" id="turno-boot-retry">Tentar de novo</button>
+          <button type="button" class="boot-btn boot-btn-secondary" id="turno-boot-failed-details-btn">Ver detalhes</button>
+        </div>
+        <p class="boot-foot" id="turno-boot-failed-foot">Tentando sozinho a cada 30 s · última tentativa há 4 s</p>
+        <pre class="boot-details" id="turno-boot-failed-details" hidden></pre>
+      </div>
+    </div>
+    <div id="root"></div>
+    <script>
+      (() => {
+        var boot = document.getElementById("turno-boot");
+        var rootEl = document.getElementById("root");
+        if (!boot) return;
+
+        function resolveLocale() {
+          var q;
+          var saved;
+          var def;
+          try {
+            q = new URLSearchParams(window.location.search).get("lang");
+            if (q === "en") return "en";
+            if (q === "pt" || q === "pt-BR") return "pt-BR";
+            saved = window.localStorage.getItem("openbot.locale");
+            if (saved === "en") return "en";
+            if (saved === "pt-BR") return "pt-BR";
+          } catch {}
+          def = window.__OPENBOT_DEFAULT_LOCALE__;
+          if (def === "en" || def === "pt-BR") return def;
+          return "pt-BR";
+        }
+
+        var COPY = {
+          "pt-BR": {
+            loading: "Abrindo o Turno…",
+            reconnectingTitle: "Reconectando ao Turno…",
+            reconnectingBody: (s) =>
+              `O servidor está demorando para responder. Tentando de novo em ${s} s.`,
+            tryNow: "Tentar agora",
+            failedTitle: "Não deu para abrir o Turno",
+            failedBody:
+              "O computador que roda o Turno não respondeu. Confira se ele está ligado e conectado à internet.",
+            tryAgain: "Tentar de novo",
+            details: "Ver detalhes",
+            foot: (s) =>
+              `Tentando sozinho a cada 30 s · última tentativa há ${s} s`,
+            defaultDetail: "Não foi possível carregar os arquivos da interface.",
+          },
+          en: {
+            loading: "Opening Turno…",
+            reconnectingTitle: "Reconnecting to Turno…",
+            reconnectingBody: (s) =>
+              `The server is slow to respond. Trying again in ${s} s.`,
+            tryNow: "Try now",
+            failedTitle: "Couldn't open Turno",
+            failedBody:
+              "The computer running Turno didn't respond. Check that it's on and connected to the internet.",
+            tryAgain: "Try again",
+            details: "View details",
+            foot: (s) => `Retrying every 30 s · last try ${s} s ago`,
+            defaultDetail: "Could not load the application files.",
+          },
+        };
+
+        var locale = resolveLocale();
+        var t = COPY[locale] || COPY.en;
+        document.documentElement.lang = locale;
+
+        var retryCountdown = 8;
+        var lastTryAgo = 4;
+        var detailReason = t.defaultDetail;
+        var cssFailed = false;
+        var settled = false;
+        var tickTimer = null;
+        var obs = null;
+
+        function setText(id, text) {
+          var el = document.getElementById(id);
+          if (el) el.textContent = text;
+        }
+
+        setText("turno-boot-loading-text", t.loading);
+        setText("turno-boot-reconnecting-title", t.reconnectingTitle);
+        setText("turno-boot-reconnecting-body", t.reconnectingBody(retryCountdown));
+        setText("turno-boot-try-now", t.tryNow);
+        setText("turno-boot-reconnecting-details-btn", t.details);
+        setText("turno-boot-failed-title", t.failedTitle);
+        setText("turno-boot-failed-body", t.failedBody);
+        setText("turno-boot-retry", t.tryAgain);
+        setText("turno-boot-failed-details-btn", t.details);
+        setText("turno-boot-failed-foot", t.foot(lastTryAgo));
+
+        function showState(state, reason) {
+          if (settled && !cssFailed) return;
+          if (reason) detailReason = reason;
+          boot.setAttribute("data-state", state);
+          boot.setAttribute("data-visible", "true");
+          setText("turno-boot-reconnecting-details", detailReason);
+          setText("turno-boot-failed-details", detailReason);
+          if (state === "reconnecting" || state === "failed") {
+            if (!tickTimer) {
+              tickTimer = window.setInterval(() => {
+                if (boot.getAttribute("data-state") === "reconnecting") {
+                  retryCountdown = Math.max(1, retryCountdown - 1);
+                  setText("turno-boot-reconnecting-body", t.reconnectingBody(retryCountdown));
+                } else if (boot.getAttribute("data-state") === "failed") {
+                  lastTryAgo += 1;
+                  setText("turno-boot-failed-foot", t.foot(lastTryAgo));
+                }
+              }, 1000);
+            }
+          }
+        }
+
+        function reloadNow() {
+          boot.setAttribute("data-state", "loading");
+          boot.setAttribute("data-visible", "true");
+          window.location.reload();
+        }
+
+        var tryNowBtn = document.getElementById("turno-boot-try-now");
+        var retryBtn = document.getElementById("turno-boot-retry");
+        if (tryNowBtn) tryNowBtn.addEventListener("click", reloadNow);
+        if (retryBtn) retryBtn.addEventListener("click", reloadNow);
+
+        function wireDetails(btnId, boxId) {
+          var btn = document.getElementById(btnId);
+          var box = document.getElementById(boxId);
+          if (!btn || !box) return;
+          btn.addEventListener("click", () => {
+            box.hidden = !box.hidden;
+          });
+        }
+        wireDetails("turno-boot-reconnecting-details-btn", "turno-boot-reconnecting-details");
+        wireDetails("turno-boot-failed-details-btn", "turno-boot-failed-details");
+
+        // Nothing appears before 300 ms so a fast load never flashes.
+        var revealTimer = window.setTimeout(() => {
+          if (!settled) boot.setAttribute("data-visible", "true");
+        }, 300);
+
+        // A slow app first says it is reconnecting; only after 30 s does it say it failed (#719).
+        var reconnectTimer = window.setTimeout(() => {
+          if (!settled) showState("reconnecting", t.defaultDetail);
+        }, 10000);
+        var failTimer = window.setTimeout(() => {
+          if (!settled) showState("failed", t.defaultDetail);
+        }, 30000);
+
+        // Immediate failure if a main script or stylesheet fails to download.
+        window.addEventListener(
+          "error",
+          (ev) => {
+            var target = ev?.target;
+            if (!target?.tagName) return;
+            var tag = target.tagName.toUpperCase();
+            if (tag === "LINK" && target.rel === "stylesheet") {
+              cssFailed = true;
+              showState("failed", `Stylesheet failed to load: ${target.href || ""}`);
+            } else if (tag === "SCRIPT") {
+              showState("failed", `Script failed to load: ${target.src || ""}`);
+            }
+          },
+          true,
+        );
+
+        function dismiss() {
+          if (cssFailed) return;
+          settled = true;
+          window.clearTimeout(revealTimer);
+          window.clearTimeout(reconnectTimer);
+          window.clearTimeout(failTimer);
+          if (tickTimer) window.clearInterval(tickTimer);
+          var style = document.getElementById("turno-boot-style");
+          boot.parentNode?.removeChild(boot);
+          style?.parentNode?.removeChild(style);
+        }
+
+        if (rootEl) {
+          if (rootEl.firstElementChild) {
+            dismiss();
+          } else {
+            obs = new MutationObserver(() => {
+              if (rootEl.firstElementChild) {
+                obs.disconnect();
+                dismiss();
+              }
+            });
+            obs.observe(rootEl, { childList: true });
+          }
+        }
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

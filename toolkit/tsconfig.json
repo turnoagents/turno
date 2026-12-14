@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@ag-ui/client": ["./node_modules/@ag-ui/client"],
+      "@ag-ui/core": ["./node_modules/@ag-ui/core"]
+    }
+  },
+  "include": ["src"]
+}

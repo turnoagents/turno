@@ -1,0 +1,146 @@
+/*
+ * GENERATED FILE — do not edit by hand.
+ * Source: Figma "Turno — Design System" (54gSmUgqFan00emkrESXTN), collections
+ * "Turno · Claro" and "Turno · Escuro", normalized in scripts/design/tokens/figma.tokens.json.
+ * Regenerate: bun scripts/design/gen-tokens.ts --write
+ *
+ * NOT imported by the app yet: app/src/styles/app-look.css still defines these names, and
+ * the migration that swaps one for the other is the Atlas's call (DS-2).
+ * Measures keep the `--ds-` prefix on purpose: the app's own --radius-* and --space-* are
+ * Tailwind's, and a second set with the same names would silently fight them.
+ */
+
+:root {
+  --action-danger-soft: #a23d351a;
+  --action-on-primary: #ffffff;
+  --action-primary: #242424;
+  --action-primary-hover: #3a3a3a;
+  --action-secondary: #f1f1f1;
+  --action-secondary-hover: #e7e7e7;
+  --bg-canvas: #ffffff;
+  --bg-hover: #f1f1f1;
+  --bg-inverse: #242424;
+  --bg-muted: #f5f5f5;
+  --bg-selected: #eeeff7;
+  --bg-sidebar: #f9f9f9;
+  --bg-sunken: #fafafa;
+  --bg-surface: #ffffff;
+  --border-default: #e7e7e7;
+  --border-focus: #242424;
+  --border-strong: #dedede;
+  --brand-on-violet: #ffffff;
+  --brand-violet: #7f65e8;
+  --chart-1: #3d7e75;
+  --chart-2: #7285d5;
+  --chart-3: #c98a4b;
+  --chart-4: #9b82c9;
+  --chart-5: #8cac91;
+  --chat-bot: #f6f6f4;
+  --chat-user: #efefed;
+  --icon-active: #4a3fb0;
+  --icon-default: #667085;
+  --overlay-scrim: #2f34464d;
+  --status-away: #d4952a;
+  --status-danger: #c4473d;
+  --status-info: #1d8fe8;
+  --status-offline: #b4b4b4;
+  --status-online: #1fa97a;
+  --text-brand: #596aa9;
+  --text-danger: #a23d35;
+  --text-default: #333641;
+  --text-faint: #8a8a8a;
+  --text-inverse: #ffffff;
+  --text-muted: #6b6b6b;
+  --text-strong: #1b1b1b;
+  --text-success: #3d7e75;
+  --text-warning: #8a5a12;
+  --tint-danger: #c4473d1a;
+  --tint-info: #1d8fe81a;
+  --tint-success: #1fa97a1a;
+  --tint-warning: #d4952a1f;
+  --ds-layout-gutter-desktop: 32px;
+  --ds-layout-gutter-mobile: 16px;
+  --ds-layout-header: 64px;
+  --ds-layout-mobile-tabbar: 56px;
+  --ds-layout-mobile-topbar: 52px;
+  --ds-layout-narrow: 768px;
+  --ds-layout-sidebar: 216px;
+  --ds-layout-tabstrip: 36px;
+  --ds-layout-toolbar: 48px;
+  --ds-radius-full: 999px;
+  --ds-radius-lg: 12px;
+  --ds-radius-md: 8px;
+  --ds-radius-sm: 6px;
+  --ds-radius-xl: 16px;
+  --ds-radius-xs: 4px;
+  --ds-size-control-lg: 36px;
+  --ds-size-control-md: 32px;
+  --ds-size-control-sm: 28px;
+  --ds-size-control-xl: 44px;
+  --ds-size-icon-lg: 20px;
+  --ds-size-icon-md: 16px;
+  --ds-size-icon-sm: 14px;
+  --ds-space-0: 0px;
+  --ds-space-12: 12px;
+  --ds-space-16: 16px;
+  --ds-space-2: 2px;
+  --ds-space-20: 20px;
+  --ds-space-24: 24px;
+  --ds-space-32: 32px;
+  --ds-space-4: 4px;
+  --ds-space-40: 40px;
+  --ds-space-48: 48px;
+  --ds-space-6: 6px;
+  --ds-space-64: 64px;
+  --ds-space-8: 8px;
+}
+
+.dark {
+  --action-danger-soft: #e4877d26;
+  --action-on-primary: #1b1b1b;
+  --action-primary: #c5c5c5;
+  --action-primary-hover: #d9d9d9;
+  --action-secondary: #262626;
+  --action-secondary-hover: #2e2e2e;
+  --bg-canvas: #171717;
+  --bg-hover: #262626;
+  --bg-inverse: #f1f1f0;
+  --bg-muted: #212121;
+  --bg-selected: #242429;
+  --bg-sidebar: #0e0e0e;
+  --bg-sunken: #1e1e1e;
+  --bg-surface: #222222;
+  --border-default: #2c2c2c;
+  --border-focus: #c5c5c5;
+  --border-strong: #313131;
+  --brand-on-violet: #ffffff;
+  --brand-violet: #7f65e8;
+  --chart-1: #7bb1a8;
+  --chart-2: #91a2db;
+  --chart-3: #d9a06a;
+  --chart-4: #b39ddb;
+  --chart-5: #92ad96;
+  --chat-bot: #232322;
+  --chat-user: #2c2c2b;
+  --icon-active: #c4bdff;
+  --icon-default: #9aa0ae;
+  --overlay-scrim: #00000080;
+  --status-away: #f0b85a;
+  --status-danger: #e4877d;
+  --status-info: #38b6ff;
+  --status-offline: #5a5a5a;
+  --status-online: #0cb981;
+  --text-brand: #91a2db;
+  --text-danger: #e4877d;
+  --text-default: #b2b5c1;
+  --text-faint: #7d7d7d;
+  --text-inverse: #1b1b1b;
+  --text-muted: #a4a4a4;
+  --text-strong: #f1f1f0;
+  --text-success: #7bb1a8;
+  --text-warning: #f0b85a;
+  --tint-danger: #e4877d26;
+  --tint-info: #38b6ff26;
+  --tint-success: #0cb98126;
+  --tint-warning: #f0b85a26;
+}

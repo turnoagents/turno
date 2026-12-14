@@ -1,0 +1,2 @@
+ALTER TABLE "model_accounts" DROP CONSTRAINT "model_accounts_kind_check";--> statement-breakpoint
+ALTER TABLE "model_accounts" ADD CONSTRAINT "model_accounts_kind_check" CHECK ("model_accounts"."kind" IN ('api_key', 'subscription'));

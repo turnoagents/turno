@@ -1,0 +1,71 @@
+#!/bin/sh
+# #491 M2 — initrd's init. Runs before the rootfs's s6-overlay.
+#
+# Jobs, in order: mount the pseudo filesystems; load the drivers the initrd carries; hand over to
+# the rootfs on /dev/vda and its /init (the s6-overlay). The app writes /opt/turno-env through the
+# vsock after boot; nothing secret is baked into this script.
+set -eu
+
+# The kernel execs this before anything else; the busybox applets are not linked yet.
+/bin/busybox --install -s 2>/dev/null || true
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /dev/pts /run /newroot
+mount -t devpts devpts /dev/pts 2>/dev/null || true
+
+# The kernel has already probed virtio devices by the time this runs only if their drivers are
+# built in. Load what the initrd carries; modprobe is a busybox applet in the Alpine initramfs.
+for module in virtio_blk virtio_net ext4 vsock vmw_vsock_virtio_transport af_packet veth; do
+  modprobe "$module" 2>/dev/null || busybox modprobe "$module" 2>/dev/null || true
+done
+
+# The VM kernel leaves loopback down; Postgres and the API bind 127.0.0.1 before anything else.
+ip link set lo up 2>/dev/null || busybox ip link set lo up 2>/dev/null || true
+
+ROOT=${TURNO_ROOT_DEVICE:-/dev/vda}
+DATA=${TURNO_DATA_DEVICE:-/dev/vdb}
+
+# The data disk is mounted as /var/lib/postgresql by the s6 data-mount service; here it is only
+# recorded so a failed disk does not stop the API from booting and reporting.
+if [ -b "$DATA" ]; then
+  echo "turno-init: data disk present at $DATA" > /dev/console
+else
+  echo "turno-init: no data disk at $DATA (first boot may be creating it)" > /dev/console
+fi
+
+if [ ! -b "$ROOT" ]; then
+  echo "turno-init: root device $ROOT is missing" > /dev/console
+  exec /bin/sh
+fi
+
+mount -t ext4 -o rw "$ROOT" /newroot 2>/dev/null || mount -t ext4 "$ROOT" /newroot
+mkdir -p /newroot/dev /newroot/proc /newroot/sys /newroot/run /newroot/tmp /newroot/etc
+# /run belongs to THIS boot. The rootfs is read-write and keeps /run across a restart; without a
+# fresh tmpfs the environment marker from the previous boot makes the guest refuse the new ENV.
+# Mounting a tmpfs here also gives every service the empty /run a Linux boot expects.
+mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /newroot/run 2>/dev/null || true
+# /tmp must be 1777 root:root for Xvfb, agent shells and Playwright (#750); a fresh tmpfs also
+# guarantees macOS tar/mke2fs umask/UID never breaks /tmp permissions.
+mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /newroot/tmp 2>/dev/null || true
+mkdir -p /newroot/tmp/.X11-unix
+chmod 1777 /newroot/tmp /newroot/tmp/.X11-unix 2>/dev/null || true
+printf '127.0.0.1 localhost\n::1 localhost\n' > /newroot/etc/hosts
+if grep -q 'turno.selftest=1' /proc/cmdline 2>/dev/null; then
+  # The app writes /opt/turno-env after boot; the marker tells its env service to keep the flag.
+  touch /newroot/run/turno-selftest
+fi
+mount -t devtmpfs devtmpfs /newroot/dev 2>/dev/null || true
+# hidepid=2 hides other users' processes in /proc from the unprivileged agent shell (#752).
+mount -t proc -o hidepid=2 proc /newroot/proc 2>/dev/null || mount -t proc proc /newroot/proc 2>/dev/null || true
+if [ -w /newroot/proc/sys/kernel/yama/ptrace_scope ]; then
+  echo 2 > /newroot/proc/sys/kernel/yama/ptrace_scope 2>/dev/null || true
+fi
+mount -t sysfs sysfs /newroot/sys 2>/dev/null || true
+mkdir -p /newroot/dev/pts
+mount -t devpts devpts /newroot/dev/pts 2>/dev/null || true
+mkdir -p /newroot/dev/shm
+mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /newroot/dev/shm 2>/dev/null || true
+exec switch_root /newroot /init

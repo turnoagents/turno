@@ -1,0 +1,6 @@
+channels:
+  - id: hermes
+    name: Hermes
+    description: Ask Hermes to research or run a task.
+    permitted_agents: [hermes]
+    allowed_groups: [all]

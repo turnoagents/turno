@@ -1,0 +1,291 @@
+import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { cleanup, render, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { previewBoundary } from "./tauri-boundary";
+
+afterAll(async () => {
+  restoreBoundary();
+  await GlobalRegistrator.unregister();
+});
+
+type Invoke = (command: string, args?: unknown) => Promise<unknown>;
+let invokeHandler: Invoke = async () => null;
+const invokeCalls: { command: string; args: unknown }[] = [];
+/*
+ * THE BOUNDARY, NOT A MODULE MOCK (#445, r6).
+ *
+ * `mock.module("@tauri-apps/api/core")` replaces the module for the files that come after this one in
+ * the same `bun test src` process, and the ones that import the Tauri client died on
+ * `Export named 'transformCallback' not found`. This file answers the same calls through the seam the
+ * product itself uses, and puts the previous one back when it is done.
+ */
+let restoreBoundary: () => void = () => {};
+beforeAll(() => {
+  GlobalRegistrator.register();
+  restoreBoundary = previewBoundary({
+    invoke: (command: string, args?: unknown) => {
+      invokeCalls.push({ command, args });
+      return invokeHandler(command, args);
+    },
+  }).install();
+});
+
+const { diagnostics, formatBytes, StatusWindow, totalMemory } = await import(
+  "./StatusWindow"
+);
+
+afterEach(() => {
+  cleanup();
+  invokeCalls.length = 0;
+});
+
+const running = {
+  openbotRunning: true,
+  openbotHeld: true,
+  processes: [],
+  containers: [
+    { name: "openbot-desktop-server-1", memoryBytes: 200_000_000 },
+    { name: "openbot-desktop-worker-1", memoryBytes: 50_000_000 },
+    { name: "openbot-desktop-postgres-1", memoryBytes: 150_000_000 },
+  ],
+  intelligenceStack: "local-abc",
+  intelligenceContainers: [
+    { name: "k3d-local-abc-server-0", memoryBytes: 2_400_000_000 },
+  ],
+  engine: "docker" as const,
+  root: "/Users/someone/Turno",
+  appPort: 3010,
+  version: "0.2.0",
+  build: "Compilado em 2026-10-23 05:00 UTC, de abc1234",
+};
+
+function answers(overrides: Partial<Record<string, unknown>> = {}): Invoke {
+  return async (command) => {
+    if (command in overrides) return overrides[command];
+    if (command === "desktop_status") return running;
+    if (command === "run_local_eval")
+      return {
+        outcome: "completed",
+        stack: null,
+        reason: null,
+        readiness: "ready",
+        licence: "valid",
+        licenceExpiresAt: null,
+        checksPassed: false,
+      };
+    return null;
+  };
+}
+
+test("memory reads as people read it in Portuguese, and a total ignores what could not be measured", () => {
+  expect(formatBytes(2_400_000_000)).toBe("2,4 GB");
+  expect(formatBytes(150_000_000)).toBe("150 MB");
+  expect(
+    totalMemory([
+      { name: "a", memoryBytes: 1_000_000 },
+      { name: "b", memoryBytes: null },
+    ]),
+  ).toBe(1_000_000);
+  expect(totalMemory([{ name: "b", memoryBytes: null }])).toBeNull();
+});
+
+test("the VM state, disk warning and watchdog error are named on screen", async () => {
+  for (const [vmState, said] of [
+    ["running", "Turno machine: running"],
+    ["starting", "Turno machine: starting"],
+    ["stopped", "Turno machine: stopped"],
+  ] as const) {
+    invokeHandler = answers({ desktop_status: { ...running, vmState } });
+    const view = render(<StatusWindow readEveryMs={60_000} />);
+    expect(await view.findByText(said)).toBeTruthy();
+    cleanup();
+  }
+  invokeHandler = answers({
+    desktop_status: {
+      ...running,
+      vmState: "running",
+      vmDiskFull: true,
+      vmError:
+        "Turno's virtual machine stopped four times and could not be recovered. Restart Turno.",
+    },
+  });
+  const view = render(<StatusWindow readEveryMs={60_000} />);
+  expect(
+    await view.findByText(
+      "Turno’s machine is almost out of disk space. Free space on this Mac and try again.",
+    ),
+  ).toBeTruthy();
+  expect(
+    await view.findByText(
+      "Turno's virtual machine stopped four times and could not be recovered. Restart Turno.",
+    ),
+  ).toBeTruthy();
+});
+
+test("each part shows its state and memory, and the back end its CLI readiness", async () => {
+  invokeHandler = answers();
+  const view = render(<StatusWindow readEveryMs={60_000} />);
+  const bots = await view.findByRole("region", { name: "Application" });
+  expect(bots.textContent).toContain("Running · 400 MB");
+  const intelligence = view.getByRole("region", { name: "Back end" });
+  await waitFor(() =>
+    expect(intelligence.textContent).toContain("Ready · 2,4 GB"),
+  );
+  // Each row says which part of Turno it is. Docker's names are for Copy diagnostics only.
+  const rows = (part: HTMLElement) =>
+    [...part.querySelectorAll(".status-list li")].map(
+      (row) => row.firstElementChild?.textContent,
+    );
+  expect(rows(bots)).toEqual([
+    "Front end and Bots",
+    "Background jobs",
+    "Database",
+  ]);
+  expect(rows(intelligence)).toEqual(["Conversations and learning"]);
+  expect(view.container.textContent).not.toMatch(/openbot-desktop-|k3d-/);
+  expect(
+    invokeCalls.find((call) => call.command === "run_local_eval")?.args,
+  ).toMatchObject({ action: "status", stack: "local-abc" });
+});
+
+test("the container engine is named on screen, not by its product only", async () => {
+  invokeHandler = answers();
+  const view = render(<StatusWindow readEveryMs={60_000} />);
+  const engine = await view.findByRole("region", {
+    name: "Container engine",
+  });
+  // "Docker" alone says nothing to the person reading it; the heading says what runs it.
+  expect(engine.querySelector("h2")?.textContent).toBe("Container engine");
+  expect(engine.textContent).toContain("Running");
+});
+
+test("the page is the window's whole content, with no setup card around it", async () => {
+  invokeHandler = answers();
+  const view = render(<StatusWindow readEveryMs={60_000} />);
+  await view.findByRole("heading", { name: "Turno status" });
+  // D1: the window used to draw the setup step's card (`.sheet`) in the middle of the window.
+  expect(view.container.querySelector(".sheet")).toBeNull();
+  expect(view.container.querySelector("main.status-window")).not.toBeNull();
+});
+
+test("Restart Turno restarts its processes; Stop the back end stops only the stack", async () => {
+  invokeHandler = answers();
+  const view = render(<StatusWindow readEveryMs={60_000} />);
+  const intelligence = await view.findByRole("region", {
+    name: "Back end",
+  });
+  await userEvent.click(
+    within(intelligence).getByRole("button", { name: "Stop" }),
+  );
+  await waitFor(() =>
+    expect(
+      invokeCalls.some(
+        (call) =>
+          call.command === "run_local_eval" &&
+          (call.args as { action: string }).action === "stop",
+      ),
+    ).toBe(true),
+  );
+  expect(
+    invokeCalls.some((call) => call.command === "stop_openbot_from_status"),
+  ).toBe(false);
+});
+
+test("Open log folder asks the desktop app to open its own log folder", async () => {
+  const logFolder = "/Users/someone/Library/Logs/app.turno.desktop";
+  invokeHandler = answers({ desktop_status: { ...running, logFolder } });
+  const view = render(<StatusWindow readEveryMs={60_000} />);
+  await userEvent.click(
+    await view.findByRole("button", { name: "Open log folder" }),
+  );
+  // The window asks; the desktop app opens the folder it writes to, never one it is handed.
+  expect(
+    invokeCalls
+      .filter((call) => call.command === "open_log_folder")
+      .map((call) => call.args === undefined),
+  ).toEqual([true]);
+  expect(
+    view.container.querySelector(".status-details")?.textContent,
+  ).toContain(`Logs${logFolder}`);
+});
+
+test("the Status window offers the troubleshooting logs, with no failure, and speaks both", async () => {
+  invokeHandler = answers({ save_troubleshooting_logs: null });
+  const view = render(<StatusWindow readEveryMs={60_000} />);
+  await userEvent.click(
+    await view.findByRole("button", { name: "Save to a file" }),
+  );
+  expect(
+    invokeCalls
+      .filter((call) => call.command === "save_troubleshooting_logs")
+      .map((call) => call.args),
+  ).toEqual([{ failure: null }]);
+  await view.findByText("Saved in the log folder.");
+  // The window writes the product's source text, and the catalogue translates it (#445). The
+  // troubleshooting block is the setup's own now, so the two windows cannot drift apart.
+  expect(view.container.textContent).toContain(
+    "Send these logs to the Turno team",
+  );
+});
+
+test("a log folder that couldn't be opened says where to find it", async () => {
+  invokeHandler = async (command) => {
+    if (command === "open_log_folder") throw "no file manager answered";
+    return answers({
+      desktop_status: {
+        ...running,
+        logFolder: "/Users/someone/Library/Logs/x",
+      },
+    })(command);
+  };
+  const view = render(<StatusWindow readEveryMs={60_000} />);
+  await userEvent.click(
+    await view.findByRole("button", { name: "Open log folder" }),
+  );
+  await view.findByText(
+    "Could not open the logs folder. It is under Logs, below.",
+  );
+});
+
+test("a desktop app without a log offers no Open log folder", async () => {
+  invokeHandler = answers();
+  const view = render(<StatusWindow readEveryMs={60_000} />);
+  await view.findByRole("region", { name: "Application" });
+  expect(view.queryByRole("button", { name: "Open log folder" })).toBeNull();
+});
+
+test("the back end is named in words on screen, and its stack id goes only to Copy diagnostics", async () => {
+  invokeHandler = answers({
+    desktop_status: { ...running, intelligenceStack: "local-08ff56ec9469e95e" },
+  });
+  let copied = "";
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText: async (text: string) => {
+        copied = text;
+      },
+    },
+  });
+  const view = render(<StatusWindow readEveryMs={60_000} />);
+  await view.findByRole("region", { name: "Back end" });
+  expect(
+    view.container.querySelector(".status-details")?.textContent,
+  ).toContain("Back endOn this computer");
+  expect(view.container.textContent).not.toContain("local-08ff56ec9469e95e");
+  await userEvent.click(view.getByRole("button", { name: "Copy diagnostics" }));
+  await waitFor(() =>
+    expect(copied).toContain("Back end: local-08ff56ec9469e95e"),
+  );
+});
+
+test("diagnostics carry versions, places and memory, and nothing secret", () => {
+  const text = diagnostics(running, "ready");
+  expect(text).toContain("Turno Desktop 0.2.0");
+  expect(text).toContain("Installed at /Users/someone/Turno, app on port 3010");
+  expect(text).toContain("Container engine: docker");
+  expect(text).toContain("Turno: running");
+  expect(text).toContain("Back end: local-abc, ready");
+  expect(text).not.toMatch(/key|token|password|secret/i);
+});

@@ -1,0 +1,395 @@
+import {
+  IconApps,
+  IconBrain,
+  IconDeviceDesktop,
+  IconMessages,
+  IconSparkles,
+} from "@tabler/icons-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Fragment } from "react";
+import { useTranslation } from "react-i18next";
+import { PageRows } from "@/components/layout/page-shell";
+import { Button } from "@/components/ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemFooter,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Separator } from "@/components/ui/separator";
+import { useIsMobile } from "@/hooks/use-mobile";
+import i18n from "@/i18n";
+import {
+  accountNeedsReconnect,
+  type ModelAccount,
+} from "@/lib/accounts/catalogue";
+import { accountsQueryOptions } from "@/lib/accounts/queries";
+import { appConfig } from "@/lib/generated/application-config";
+import { recheckSetupMutationOptions } from "@/lib/setup/mutations";
+import {
+  type SetupFix,
+  type SetupRow,
+  type SetupRowId,
+  setupChecklistQueryOptions,
+} from "@/lib/setup/queries";
+import { cn } from "@/lib/utils";
+import { queryClient } from "@/query-client";
+import { translatedDetail } from "./translate-detail";
+
+const ICONS: Record<SetupRowId, typeof IconBrain> = {
+  intelligence: IconBrain,
+  model: IconSparkles,
+  computer: IconDeviceDesktop,
+  apps: IconApps,
+  chat: IconMessages,
+};
+
+const PRODUCT = appConfig.brand.productName;
+
+/**
+ * What this deployment has, and what still needs setting up: one row each, with a pill saying
+ * Ready, Not checked or Needs setup.
+ *
+ * Drawn on Settings → Setup, where an admin checks it, and comes back to it after setting a
+ * variable and restarting OpenBot. Onboarding leaves it out: none of it blocks the first task.
+ *
+ * The rows, their sentences and their fixes are the server's (see `lib/setup/queries.ts`): this
+ * draws them, and holds the one thing only a browser can do, which is asking it to check again.
+ * An admin is handed the page to open or the variables to set; a member is handed neither, because
+ * the server never sends them one.
+ *
+ * NOTHING HERE BLOCKS ANYTHING. A required gap is drawn plainly, in red, and the step around it still
+ * lets the person carry on: they cannot set a server's environment from a browser, and keeping them
+ * out of the app would not set it either.
+ *
+ * NO ALARM FOR WHAT A MEMBER CAN'T FIX. A member is told, in one neutral line, that their admin sets
+ * a thing up: no amber or red pill, no "Required", and a summary that counts nothing. The pills and
+ * the counts are for the admin, who can act on them.
+ */
+export function SetupChecklist({
+  openPage,
+}: {
+  /**
+   * Opens one of the app's own screens. Settings opens it at once. Onboarding has to be finished
+   * before any other page opens, so it carries the page to its end and opens it from there.
+   */
+  openPage: (target: { label: string; path: string }) => void;
+}) {
+  const { t } = useTranslation();
+  const checklist = useQuery(setupChecklistQueryOptions());
+  const recheck = useMutation(recheckSetupMutationOptions(queryClient));
+  /*
+   * PERSONAL AI ACCOUNT (#320). When the installation has no model key of its own, a connected
+   * personal account still lets the person use AI. Show "You use your X account." and mark the
+   * row ready instead of warning "Needs setup".
+   */
+  const accounts = useQuery(accountsQueryOptions("me"));
+  const personalAccount = (accounts.data?.accounts ?? []).find(
+    (account) => !accountNeedsReconnect(account),
+  );
+
+  /*
+   * Check again asks the server to ask Intelligence, the model provider and the computers again,
+   * and waits for their answers. A plain refetch is answered from what they last said, and asks
+   * again only for the read after it, once an answer failed or is a few minutes old. A checklist
+   * that could not be read at all is read again first.
+   */
+  const checking = checklist.isFetching || recheck.isPending;
+  const checkAgain = (
+    <Button
+      className="self-center lg:self-start"
+      disabled={checking}
+      onClick={() => {
+        if (checklist.error) void checklist.refetch();
+        else recheck.mutate();
+      }}
+      size="sm"
+      variant="ghost"
+    >
+      {checking ? t("Checking…") : t("Check again")}
+    </Button>
+  );
+
+  return (
+    <div className="flex w-full flex-col gap-3" data-setup-checklist="">
+      {recheck.error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {t("Couldn't check again. Try again.")}
+        </p>
+      ) : null}
+      {/* Nothing while the first answer is on its way: OpenBot has no loading placeholder. */}
+      {checklist.isPending ? null : checklist.error ? (
+        <>
+          <p className="text-sm text-destructive" role="alert">
+            {t("Couldn't check your setup. Check again.")}
+          </p>
+          {checkAgain}
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground" role="status">
+            {(() => {
+              const effectiveRows = personalAccount
+                ? checklist.data.rows.map((row) =>
+                    row.id === "model" && !row.ready
+                      ? { ...row, ready: true, status: "ready" as const }
+                      : row,
+                  )
+                : checklist.data.rows;
+              return checklist.data.audience === "member"
+                ? memberSummaryOf(effectiveRows)
+                : summaryOf(effectiveRows);
+            })()}
+          </p>
+          <PageRows className="mt-0">
+            <ul aria-label={t("Setup")}>
+              {checklist.data.rows.map((row, at) => {
+                const personalOnly =
+                  row.id === "model" && !row.ready && Boolean(personalAccount);
+                return (
+                  <li
+                    data-ready={row.ready || personalOnly ? "" : undefined}
+                    data-setup-row={row.id}
+                    data-status={personalOnly ? "ready" : row.status}
+                    key={row.id}
+                  >
+                    {at > 0 ? <Separator /> : null}
+                    <SetupItem
+                      member={checklist.data.audience === "member"}
+                      openPage={openPage}
+                      personalAccount={personalAccount}
+                      row={row}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </PageRows>
+          {checkAgain}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** One line over the list, so the state of the whole list is said before its rows are read. */
+export function summaryOf(rows: SetupRow[]): string {
+  const gaps = rows.filter((row) => row.status === "needs_setup");
+  const unchecked = rows.filter((row) => row.status === "not_checked").length;
+  const notChecked =
+    unchecked === 0
+      ? null
+      : unchecked === 1
+        ? i18n.t("1 thing isn't checked yet.")
+        : i18n.t("{{count}} things aren't checked yet.", { count: unchecked });
+  if (gaps.length === 0) return notChecked ?? i18n.t("Everything is set up.");
+  const required = gaps.filter((row) => row.required).length;
+  if (i18n.resolvedLanguage === "pt-BR") {
+    const needs =
+      required > 0
+        ? `${gaps.length} ${gaps.length === 1 ? "item precisa" : "itens precisam"} de configuração; ${required} ${required === 1 ? "é obrigatório" : "são obrigatórios"}. Configure ${required === 1 ? "o obrigatório" : "os obrigatórios"} primeiro.`
+        : `${PRODUCT} está pronto para uso. ${gaps.length} ${gaps.length === 1 ? "recurso opcional ainda não está configurado" : "recursos opcionais ainda não estão configurados"}. Cada item explica como adicioná-lo.`;
+    return notChecked ? `${needs} ${notChecked}` : needs;
+  }
+
+  const things =
+    gaps.length === 1 ? "1 thing needs" : `${gaps.length} things need`;
+  /*
+   * Says what to do, not only how many: an admin reading "works without them" was left unsure
+   * whether to act. Optional gaps are features to add when wanted; required ones come first.
+   */
+  const optional =
+    gaps.length === 1
+      ? "1 optional feature isn't set up yet"
+      : `${gaps.length} optional features aren't set up yet`;
+  const needs =
+    required > 0
+      ? `${things} setup, and ${required === 1 ? "1 is" : `${required} are`} required. Set up the required ${required === 1 ? "one" : "ones"} first.`
+      : `${PRODUCT} is ready to use. ${optional}. Each says how to add it.`;
+  return notChecked ? `${needs} ${notChecked}` : needs;
+}
+
+/** A member's line over the list: whether anything is left, and who sees to it, without counting. */
+export function memberSummaryOf(rows: SetupRow[]): string {
+  return rows.every((row) => row.ready)
+    ? i18n.t("Everything is set up.")
+    : i18n.t("Your admin needs to activate anything that isn't ready yet.");
+}
+
+/** The pill's words and colours: done green, a gap that blocks red, everything else amber. */
+function pillFor(row: SetupRow, neutral = false) {
+  if (row.status === "ready")
+    return {
+      label: "Ready",
+      tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    };
+  if (row.status === "not_checked")
+    return {
+      label: "Not checked",
+      tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    };
+  if (neutral)
+    return {
+      label: "Not set up",
+      tone: "bg-muted text-muted-foreground",
+    };
+  return {
+    label: "Needs setup",
+    tone: row.required
+      ? "bg-destructive/10 text-destructive"
+      : "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  };
+}
+
+function SetupItem({
+  row,
+  member,
+  openPage,
+  personalAccount,
+}: {
+  row: SetupRow;
+  /** A member reads a gap as one neutral line, the server's detail, with no pill. */
+  member: boolean;
+  openPage: (target: { label: string; path: string }) => void;
+  /** Usable personal AI account for the signed-in person (#320). */
+  personalAccount: ModelAccount | undefined;
+}) {
+  const { t } = useTranslation();
+  // On a phone the design puts the pill under the words; beside them it squeezed the sentence.
+  const phone = useIsMobile();
+  const Icon = ICONS[row.id] ?? IconSparkles;
+  const personalOnly =
+    row.id === "model" && !row.ready && Boolean(personalAccount);
+  const effectiveRow = personalOnly
+    ? { ...row, ready: true, status: "ready" as const }
+    : row;
+  const pill = member && !effectiveRow.ready ? null : pillFor(effectiveRow);
+  return (
+    <Item size="sm">
+      <ItemMedia variant="icon">
+        <Icon />
+      </ItemMedia>
+      <ItemContent className="min-w-0">
+        {/* `line-clamp-none` makes the title a block, so the tag keeps its own space. */}
+        <ItemTitle className="line-clamp-none [overflow-wrap:anywhere]">
+          {t(`setup.${row.id}.title`, { defaultValue: row.title })}
+          {row.required && !member && !personalOnly ? (
+            <span className="text-xs ms-2 whitespace-nowrap font-normal text-muted-foreground">
+              {t("Required")}
+            </span>
+          ) : null}
+        </ItemTitle>
+        <ItemDescription className="line-clamp-none [overflow-wrap:anywhere]">
+          {personalOnly && personalAccount
+            ? t("You use your {{account}} account.", {
+                account: personalAccount.label,
+              })
+            : translatedDetail(row)}
+        </ItemDescription>
+        {phone && pill ? (
+          <span
+            className={cn(
+              "mt-1 self-start text-xs rounded-full px-2 py-0.5 font-medium",
+              pill.tone,
+            )}
+          >
+            {t(pill.label)}
+          </span>
+        ) : null}
+      </ItemContent>
+      {!phone && pill ? (
+        <ItemActions className="shrink-0 self-start">
+          <span
+            className={cn(
+              "text-xs rounded-full px-2 py-0.5 font-medium",
+              pill.tone,
+            )}
+          >
+            {t(pill.label)}
+          </span>
+        </ItemActions>
+      ) : null}
+      {!effectiveRow.ready && row.fix ? (
+        <ItemFooter className="pl-11">
+          <Fix fix={row.fix} openPage={openPage} />
+        </ItemFooter>
+      ) : null}
+    </Item>
+  );
+}
+
+const LINK =
+  "rounded-sm font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring";
+
+/** How to close one gap: a page to open, or the variables to set and a guide. */
+function Fix({
+  fix,
+  openPage,
+}: {
+  fix: SetupFix;
+  openPage: (target: { label: string; path: string }) => void;
+}) {
+  const { t } = useTranslation();
+  const page = (target: { label: string; path: string }) => (
+    <a
+      className={LINK}
+      href={target.path}
+      onClick={(event) => {
+        event.preventDefault();
+        openPage(target);
+      }}
+    >
+      {t(target.label)}
+    </a>
+  );
+  const guide = (url: string) => (
+    <a className={LINK} href={url} rel="noopener noreferrer" target="_blank">
+      {t("Setup guide")}
+    </a>
+  );
+
+  if (fix.kind === "page") {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("Open")} {page(fix)}. {fix.docsUrl ? guide(fix.docsUrl) : null}
+      </p>
+    );
+  }
+
+  return (
+    <details className="text-sm text-muted-foreground">
+      <summary className="cursor-pointer rounded-sm font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring">
+        {t("See how to configure")}
+      </summary>
+      <div className="mt-2 space-y-2">
+        <p>
+          {t("This installation needs a server setting:")}{" "}
+          {fix.names.map((name, at) => (
+            <Fragment key={name}>
+              {at > 0
+                ? at === fix.names.length - 1
+                  ? t(" and ")
+                  : ", "
+                : null}
+              <code className="text-xs rounded-md bg-muted px-1.5 py-0.5 font-mono text-foreground [overflow-wrap:anywhere]">
+                {name}
+              </code>
+            </Fragment>
+          ))}
+          . {t("After changing it, restart")} {PRODUCT}.
+        </p>
+        <p>
+          {fix.page ? (
+            <>
+              {t("Or add the key in")} {page(fix.page)}.{" "}
+            </>
+          ) : null}
+          {guide(fix.docsUrl)}
+        </p>
+      </div>
+    </details>
+  );
+}

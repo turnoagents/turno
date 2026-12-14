@@ -1,0 +1,1811 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: the reset, the variants and the media blocks are ordered by meaning, as the reference writes them. */
+/* biome-ignore-all lint/complexity/noImportantStyles: reduced motion and the frozen capture mode must win over every animation, by design. */
+/*
+ * Turno · sistema "Entrada" (#309, #304): a porta do app do Mac, entrar e criar conta na web e a
+ * preparação. Uma casca só, duas metades de altura total: AÇÃO à esquerda (um bloco centrado) e
+ * MARCA à direita (a paleta do site do Turno, pedaços reais da interface). Abaixo de 760 px a marca
+ * vira uma faixa no topo. Referência: Shared/turno/entregas/2026-11-18/309-iris-ref/.
+ *
+ * Os tokens são os do app e do desktop (`--background`, `--card`, `--primary`, `--ring`…), repetidos
+ * aqui com os mesmos valores de `app/src/theme.css` e `app/src/styles/app-look.css` para que a tela
+ * não dependa dos tokens que o app declara; só os
+ * `--marca-*`, `--turno-acento*` e os dos botões das marcas são novos. O escuro vem pela classe
+ * `.dark` (app) ou, com `ent-system`, pelo sistema (desktop). Sem esfera: o orb é do OpenBot.
+ */
+.ent {
+  --background: oklch(0.983 0.003 286.4);
+  --foreground: oklch(0.108 0.015 220.9);
+  --card: oklch(1 0 0);
+  --primary: oklch(0.108 0.015 220.9);
+  --primary-foreground: oklch(1 0 0);
+  --muted: oklch(0.956 0.005 286.3);
+  --muted-foreground: oklch(0.506 0.013 285.9);
+  --destructive: oklch(0.504 0.178 22.9);
+  --success: oklch(0.514 0.1 167.2);
+  --border: oklch(0.894 0.014 286.1);
+  --input: oklch(0.894 0.014 286.1);
+  --ring: oklch(0.644 0.167 276.1);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --ent-l-claro: block;
+  --ent-l-escuro: none;
+  --ent-campo-fundo: var(--card);
+  --marca-fundo: linear-gradient(155deg, #d9d1ff 0%, #ebe7ff 48%, #f6f3ff 100%);
+  --marca-brilho-1: rgb(109 90 230 / 0.42);
+  --marca-brilho-2: rgb(139 124 246 / 0.34);
+  --marca-ponto: rgb(91 72 214 / 0.2);
+  --marca-vidro: rgb(255 255 255 / 0.8);
+  --marca-vidro-borda: rgb(255 255 255 / 0.9);
+  --marca-sombra: 0 18px 48px -18px rgb(70 50 160 / 0.4);
+  --turno-acento: #6d5ae6;
+  --turno-acento-2: #8b7cf6;
+  --google-bg: #ffffff;
+  --google-borda: #dadce0;
+  --google-texto: #1f1f1f;
+  --microsoft-bg: #ffffff;
+  --microsoft-borda: #8c8c8c;
+  --microsoft-texto: #5e5e5e;
+  color-scheme: light;
+}
+.dark .ent,
+.dark.ent {
+  --background: oklch(0.182 0.023 296.6);
+  --foreground: oklch(0.956 0.005 286.3);
+  --card: oklch(0.212 0.028 297.1);
+  --primary: oklch(0.956 0.005 286.3);
+  --primary-foreground: oklch(0.108 0.015 220.9);
+  --muted: oklch(0.253 0.032 297.6);
+  --muted-foreground: oklch(0.69 0.017 285.9);
+  --destructive: oklch(0.792 0.121 16.4);
+  --success: oklch(0.832 0.13 170.1);
+  --border: oklch(0.28 0.035 298.6);
+  --input: oklch(0.28 0.035 298.6);
+  --ring: oklch(0.713 0.151 277.7);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
+  --ent-l-claro: none;
+  --ent-l-escuro: block;
+  --ent-campo-fundo: color-mix(in srgb, var(--input) 30%, transparent);
+  --marca-fundo: linear-gradient(155deg, #2e2470 0%, #1b1547 46%, #120e2e 100%);
+  --marca-brilho-1: rgb(139 124 246 / 0.42);
+  --marca-brilho-2: rgb(124 96 240 / 0.34);
+  --marca-ponto: rgb(201 193 255 / 0.16);
+  --marca-vidro: rgb(26 22 48 / 0.72);
+  --marca-vidro-borda: rgb(255 255 255 / 0.11);
+  --marca-sombra: 0 18px 48px -18px rgb(0 0 0 / 0.7);
+  --turno-acento: #8b7cf6;
+  --turno-acento-2: #a99cff;
+  --google-bg: #131314;
+  --google-borda: #8e918f;
+  --google-texto: #e3e3e3;
+  --microsoft-bg: #2f2f2f;
+  --microsoft-borda: #2f2f2f;
+  --microsoft-texto: #ffffff;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  .ent.ent-system {
+    --background: oklch(0.182 0.023 296.6);
+    --foreground: oklch(0.956 0.005 286.3);
+    --card: oklch(0.212 0.028 297.1);
+    --primary: oklch(0.956 0.005 286.3);
+    --primary-foreground: oklch(0.108 0.015 220.9);
+    --muted: oklch(0.253 0.032 297.6);
+    --muted-foreground: oklch(0.69 0.017 285.9);
+    --destructive: oklch(0.792 0.121 16.4);
+    --success: oklch(0.832 0.13 170.1);
+    --border: oklch(0.28 0.035 298.6);
+    --input: oklch(0.28 0.035 298.6);
+    --ring: oklch(0.713 0.151 277.7);
+    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
+    --ent-l-claro: none;
+    --ent-l-escuro: block;
+    --ent-campo-fundo: color-mix(in srgb, var(--input) 30%, transparent);
+    --marca-fundo: linear-gradient(
+      155deg,
+      #2e2470 0%,
+      #1b1547 46%,
+      #120e2e 100%
+    );
+    --marca-brilho-1: rgb(139 124 246 / 0.42);
+    --marca-brilho-2: rgb(124 96 240 / 0.34);
+    --marca-ponto: rgb(201 193 255 / 0.16);
+    --marca-vidro: rgb(26 22 48 / 0.72);
+    --marca-vidro-borda: rgb(255 255 255 / 0.11);
+    --marca-sombra: 0 18px 48px -18px rgb(0 0 0 / 0.7);
+    --turno-acento: #8b7cf6;
+    --turno-acento-2: #a99cff;
+    --google-bg: #131314;
+    --google-borda: #8e918f;
+    --google-texto: #e3e3e3;
+    --microsoft-bg: #2f2f2f;
+    --microsoft-borda: #2f2f2f;
+    --microsoft-texto: #ffffff;
+    color-scheme: dark;
+  }
+}
+
+.ent {
+  font-family: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--foreground);
+  background: var(--background);
+  -webkit-font-smoothing: antialiased;
+}
+.ent *,
+.ent *::before,
+.ent *::after {
+  box-sizing: border-box;
+}
+.ent button,
+.ent input {
+  font: inherit;
+  color: inherit;
+}
+/*
+ * A host page may style every bare `button` (the desktop does: 40 px tall, filled, with its own
+ * hover). Inside the door those rules must not leak in, so the bare button is reset here at the
+ * lowest specificity and `.ent-btn` and the links below say what each one is. Load this file after
+ * the host's own styles.
+ */
+:where(.ent) button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  white-space: normal;
+  transition: none;
+}
+:where(.ent) button:hover:not(:disabled) {
+  background: none;
+}
+.ent svg {
+  display: block;
+}
+
+/* ───────────── a janela ───────────── */
+.ent {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100vh;
+  min-height: 560px;
+  padding: 12px;
+  gap: 12px;
+}
+
+/* ───────────── metade de ação ───────────── */
+/* Tudo num bloco só (logo, título, ação, pé), centrado na largura e na altura da metade. */
+.ent-acao {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 40px;
+}
+.ent-logo {
+  display: block;
+  height: 32px;
+  margin-bottom: 52px;
+}
+.ent-logo img {
+  height: 100%;
+  width: auto;
+}
+/* A logo certa para o tema: tinta no claro, clara no escuro. */
+.ent-logo .ent-l-claro {
+  display: var(--ent-l-claro);
+}
+.ent-logo .ent-l-escuro {
+  display: var(--ent-l-escuro);
+}
+.ent-centro {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: 100%;
+}
+.ent-coluna {
+  width: 100%;
+  max-width: 400px;
+  display: grid;
+  gap: 0;
+}
+.ent h1 {
+  margin: 0;
+  font-size: 40px;
+  line-height: 46px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.ent-sub {
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--muted-foreground);
+}
+.ent-bloco {
+  display: grid;
+  gap: 10px;
+  margin-top: 32px;
+}
+
+/* botões: 44 px (48 px no celular), raio de 10 px do app */
+.ent-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    opacity 140ms ease,
+    box-shadow 140ms ease;
+}
+.ent-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+}
+.ent-btn[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.ent-btn .ent-mk {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.ent-btn.google {
+  background: var(--google-bg);
+  border-color: var(--google-borda);
+  color: var(--google-texto);
+}
+.ent-btn.microsoft {
+  background: var(--microsoft-bg);
+  border-color: var(--microsoft-borda);
+  color: var(--microsoft-texto);
+}
+.ent-btn.google:hover:not([disabled]) {
+  background: var(--google-bg);
+  box-shadow: var(--shadow-sm);
+}
+.ent-btn.microsoft:hover:not([disabled]) {
+  background: var(--microsoft-bg);
+  box-shadow: var(--shadow-sm);
+}
+.ent-btn.primario {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.ent-btn.primario:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--primary) 85%, transparent);
+}
+.ent-btn.contorno {
+  background: var(--ent-campo-fundo);
+  border-color: var(--input);
+}
+.ent-btn.contorno:hover:not([disabled]) {
+  background: var(--muted);
+}
+.ent-btn.carregando {
+  opacity: 1;
+}
+.ent-giro {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0.75;
+  animation: ent-giro 800ms linear infinite;
+  flex: none;
+}
+@keyframes ent-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ent-divisor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.ent-divisor::before,
+.ent-divisor::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--border);
+}
+
+/* campos */
+.ent-campo {
+  display: grid;
+  gap: 6px;
+}
+.ent-campo .ent-linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.ent-campo label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.ent-campo .ent-caixa {
+  height: 50px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--input);
+  background: var(--ent-campo-fundo);
+  font-size: 15px;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.ent-campo .ent-caixa.foco {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+}
+.ent-campo .ent-caixa .ent-ph {
+  color: var(--muted-foreground);
+  opacity: 0.8;
+}
+.ent-campo .ent-caixa.erro {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--destructive) 18%, transparent);
+}
+.ent-campo .ent-caixa.off {
+  opacity: 0.55;
+}
+.ent-campo .ent-dica {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.ent-campo .ent-msg-erro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--destructive);
+}
+.ent-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--foreground) 30%, transparent);
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.ent-link:hover {
+  text-decoration-color: currentColor;
+}
+.ent-rodape-form {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.ent-rodape-form .ent-link {
+  font-size: 14px;
+}
+
+/*
+ * A conta desta página, dita como um fato e não como parte da frase acima: termo e valor, com o
+ * endereço em uma linha só e sem quebrar no meio. `anywhere` porque um endereço longo é a única
+ * coisa aqui que pode passar da coluna, e ele não pode empurrar a página.
+ */
+.ent-conta {
+  margin-top: 24px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.ent-conta dt {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ent-conta dd {
+  margin: 4px 0 0;
+  color: var(--foreground);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * O idioma escolhido não parece um botão desativado. O sublinhado sozinho não distingue os dois, e
+ * um deles já é o que está na tela; o ativo fica em peso maior e sem a linha que convida ao clique,
+ * e `aria-pressed` diz o mesmo a quem lê por nome.
+ */
+.ent-rodape-form .ent-link[aria-pressed="true"] {
+  font-weight: 600;
+  text-decoration: none;
+  cursor: default;
+}
+
+/* avisos */
+.ent-aviso {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 20px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  border: 1px solid color-mix(in srgb, var(--destructive) 28%, transparent);
+  background: color-mix(in srgb, var(--destructive) 8%, var(--card));
+  color: var(--foreground);
+}
+.ent-aviso svg {
+  color: var(--destructive);
+  flex: none;
+  margin-top: 1px;
+}
+.ent-ajuda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+/* pé da porta */
+/* Alinhado ao bloco de autenticação: mesma largura, mesmo eixo, centrado sob "Criar conta". */
+.ent-pe {
+  margin-top: 40px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.ent-pe a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ent-pe a:hover {
+  color: var(--foreground);
+}
+.ent-pe svg {
+  opacity: 0.8;
+}
+
+/* preparação */
+.ent-prog {
+  margin-top: 28px;
+  display: grid;
+  gap: 12px;
+}
+.ent-trilho {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.ent-preenche {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--turno-acento),
+    var(--turno-acento-2)
+  );
+  transition: width 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+.ent-preenche::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.4) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: ent-brilho 1.8s ease-in-out infinite;
+}
+@keyframes ent-brilho {
+  to {
+    transform: translateX(100%);
+  }
+}
+.ent-trilho.falhou .ent-preenche {
+  background: var(--destructive);
+}
+.ent-trilho.falhou .ent-preenche::after {
+  display: none;
+}
+.ent-pct {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.ent-estado {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 20px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.ent-estado .ent-ico {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.ent-estado .ent-ico .ent-giro {
+  color: var(--ring);
+  opacity: 1;
+}
+.ent-estado.erro .ent-ico {
+  color: var(--destructive);
+}
+.ent-estado p {
+  margin: 0;
+}
+.ent-estado .ent-sec {
+  color: var(--muted-foreground);
+}
+.ent-detalhes {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+/* ───────────── metade de marca ───────────── */
+.ent-marca {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  isolation: isolate;
+  background: var(--marca-fundo);
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+/* O fundo da marca: dois brilhos violeta e uma grade de pontos (o ponto do "turno•"), nada de esfera. */
+.ent-marca::before {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  z-index: -2;
+  background:
+    radial-gradient(
+      circle 520px at 78% 16%,
+      var(--marca-brilho-1),
+      transparent 100%
+    ),
+    radial-gradient(
+      circle 460px at 12% 92%,
+      var(--marca-brilho-2),
+      transparent 100%
+    );
+  animation: ent-deriva 22s ease-in-out infinite alternate;
+}
+.ent-marca::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle, var(--marca-ponto) 1.2px, transparent 1.6px) 0 0 /
+    24px 24px;
+  -webkit-mask-image: radial-gradient(
+    ellipse 80% 70% at 50% 45%,
+    #000 20%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 80% 70% at 50% 45%,
+    #000 20%,
+    transparent 100%
+  );
+}
+@keyframes ent-deriva {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(2%, 2%, 0) scale(1.06);
+  }
+}
+.ent-palco {
+  position: relative;
+  min-height: 0;
+}
+/* Os pedaços da interface, empilhados e centrados na altura do painel. */
+.ent-pilha {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 0 40px;
+}
+.ent-pilha .ent-frag:nth-child(2) {
+  margin-left: 96px;
+}
+@keyframes ent-flutua {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.ent-legenda {
+  padding: 0 56px 52px;
+}
+.ent-legenda h2 {
+  margin: 0;
+  max-width: 460px;
+  /* No word alone on the last line of the sentence (team rule). */
+  text-wrap: balance;
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.ent-legenda p {
+  /* No word alone on the last line (team rule). */
+  text-wrap: balance;
+  margin: 8px 0 0;
+  max-width: 420px;
+  font-size: 15px;
+  line-height: 22px;
+  color: color-mix(in srgb, var(--foreground) 70%, transparent);
+}
+.ent-pontos {
+  display: flex;
+  gap: 6px;
+  margin-top: 18px;
+}
+.ent-pontos i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 25%, transparent);
+  transition:
+    width 300ms ease,
+    background-color 300ms ease;
+}
+.ent-pontos i.on {
+  width: 20px;
+  background: var(--foreground);
+}
+
+/* pedaços da interface, na escala real do app */
+.ent-frag {
+  position: relative;
+  border-radius: 14px;
+  background: var(--marca-vidro);
+  border: 1px solid var(--marca-vidro-borda);
+  box-shadow: var(--marca-sombra);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  padding: 16px;
+  font-size: 13.5px;
+  line-height: 20px;
+  animation: ent-entra 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--atraso, 0ms);
+}
+@keyframes ent-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.ent-msg {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.ent-msg + .ent-msg {
+  margin-top: 14px;
+}
+.ent-msg .ent-quem {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.ent-msg .ent-txt {
+  margin-top: 2px;
+}
+.ent-msg.eu {
+  justify-content: flex-end;
+}
+.ent-bolha {
+  max-width: 270px;
+  padding: 9px 13px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+/* O rosto real do agente (BotTurnoFace do app, gerado por gerar-rostos.tsx): cada um com a sua cor. */
+.ent-face {
+  --s: 32px;
+  width: var(--s);
+  height: var(--s);
+  flex: none;
+  display: block;
+  --turno-face-paper: var(--card);
+  --turno-face-edge: var(--foreground);
+}
+.ent-face svg,
+.ent-face img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ent-face.g {
+  --s: 44px;
+}
+.ent-chips {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.ent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.ent-chip .ent-face {
+  --s: 24px;
+}
+.ent-ponto-estado {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+}
+.ent-ponto-estado.pulsa {
+  background: var(--ring);
+  animation: ent-pulsa 1.4s ease-in-out infinite;
+}
+@keyframes ent-pulsa {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+.ent-cartao-aprovacao .ent-cab {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.ent-cartao-aprovacao .ent-cab b {
+  font-weight: 600;
+}
+.ent-cartao-aprovacao .ent-corpo {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  font-size: 13px;
+  line-height: 19px;
+}
+.ent-cartao-aprovacao .ent-corpo span {
+  color: var(--muted-foreground);
+}
+.ent-cartao-aprovacao .ent-acoes {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ent-mini {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+}
+.ent-mini.p {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.ent-mini.o {
+  border-color: var(--input);
+  background: color-mix(in srgb, var(--card) 60%, transparent);
+}
+.ent-rotina {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.ent-rotina + .ent-rotina {
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+.ent-rotina .ent-hora {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.ent-rotina b {
+  font-weight: 600;
+}
+.ent-conexoes {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.ent-conexoes .ent-hub {
+  position: absolute;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 10px color-mix(in srgb, var(--turno-acento) 14%, transparent),
+    0 22px 44px -14px color-mix(in srgb, var(--turno-acento) 60%, transparent);
+  animation: ent-flutua 7s ease-in-out infinite;
+}
+.ent-conexoes .ent-hub img {
+  width: 100%;
+  height: 100%;
+}
+.ent-tile {
+  position: absolute;
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  background: var(--marca-vidro);
+  border: 1px solid var(--marca-vidro-borda);
+  box-shadow: var(--marca-sombra);
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: ent-entra 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--atraso, 0ms);
+}
+.ent-tile img {
+  width: 38px;
+  height: 38px;
+}
+.ent-tile .ent-ok {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--success);
+  color: var(--background);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--turno-acento) 20%, var(--card));
+}
+.ent-tile .ent-nome {
+  position: absolute;
+  bottom: -26px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ent-fios {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ent-fios path {
+  stroke: color-mix(in srgb, var(--foreground) 22%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 6;
+  fill: none;
+  animation: ent-fluxo 1.6s linear infinite;
+}
+@keyframes ent-fluxo {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+/* congelado para as capturas (?parado=1) e para movimento reduzido */
+.ent-parado *,
+.ent-parado *::before,
+.ent-parado *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ───────────── celular: a marca vira faixa, a ação não se move ───────────── */
+@media (max-width: 760px) {
+  .ent {
+    display: flex;
+    flex-direction: column-reverse;
+    height: auto;
+    min-height: 100vh;
+    padding: 0;
+    gap: 0;
+  }
+  .ent-marca {
+    border-radius: 0 0 26px 26px;
+    height: 168px;
+    display: flex;
+    align-items: flex-end;
+    padding: 0 24px 20px;
+    flex: none;
+  }
+  .ent-marca .ent-palco {
+    display: none;
+  }
+  .ent-marca .ent-legenda {
+    padding: 0;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    width: 100%;
+  }
+  .ent-legenda h2 {
+    font-size: 17px;
+    line-height: 22px;
+    max-width: none;
+  }
+  .ent-legenda p {
+    display: none;
+  }
+  .ent-pontos {
+    margin-top: 8px;
+  }
+  .ent-acao {
+    display: flex;
+    flex-direction: column;
+    padding: 22px 24px 28px;
+    flex: 1;
+  }
+  .ent-centro {
+    flex: none;
+  }
+  .ent-pe {
+    margin-top: 32px;
+  }
+  .ent-marca .ent-logo-faixa {
+    display: block;
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    height: 28px;
+    margin: 0;
+  }
+  .ent-acao .ent-logo {
+    display: none;
+  }
+  .ent h1 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .ent-centro {
+    align-content: start;
+    padding-top: 24px;
+  }
+  .ent-coluna {
+    max-width: none;
+  }
+  .ent-btn {
+    height: 48px;
+  }
+  .ent-campo .ent-caixa {
+    height: 48px;
+  }
+}
+.ent-logo-faixa {
+  display: none;
+}
+.ent-logo-faixa .ent-l-claro {
+  display: var(--ent-l-claro);
+}
+.ent-logo-faixa .ent-l-escuro {
+  display: var(--ent-l-escuro);
+}
+
+/* O que a implementação acrescenta à referência: campos de verdade e o pé alinhado ao bloco. */
+.ent-caixa input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 15px;
+}
+.ent-caixa input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.8;
+}
+.ent-campo .ent-caixa:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+}
+.ent-campo .ent-caixa.erro:focus-within {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--destructive) 18%, transparent);
+}
+.ent-btn {
+  text-decoration: none;
+}
+.ent-pe a,
+.ent-pe button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+}
+.ent-pe button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  cursor: pointer;
+}
+.ent-pe button:hover {
+  color: var(--foreground);
+}
+.ent-btn.primario.auto {
+  width: auto;
+  justify-self: start;
+  padding: 0 22px;
+}
+.ent-btn:focus-visible,
+.ent-link:focus-visible,
+.ent-pe a:focus-visible,
+.ent-pe button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+  border-radius: 6px;
+}
+.ent-link {
+  display: inline;
+}
+.ent-aviso.sem-margem {
+  margin-top: 0;
+}
+.ent-detalhes-resumo {
+  list-style: none;
+  cursor: pointer;
+}
+.ent-cena-saindo {
+  animation: ent-sai 240ms ease both;
+}
+@keyframes ent-sai {
+  to {
+    opacity: 0;
+  }
+}
+.ent-estado .ent-giro {
+  width: 18px;
+  height: 18px;
+}
+.ent-cartao-aprovacao .ent-corpo .ent-v {
+  color: var(--foreground);
+}
+.ent-campo .ent-linha .ent-link {
+  font-size: 13px;
+}
+.ent-btn.sem-giro {
+  gap: 0;
+}
+
+/* Campo preenchido pelo sistema (e-mail do convite): texto normal, fundo apagado, cadeado à direita. */
+.ent-campo .ent-caixa.leitura {
+  background: var(--muted);
+  gap: 10px;
+}
+.ent-caixa.leitura input {
+  color: var(--foreground);
+  cursor: default;
+}
+.ent-caixa.leitura svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+/* Nota sob um botão: à esquerda, no eixo do bloco. */
+.ent-nota {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+  text-align: left;
+}
+
+/* ───────────── a entrada com a cara de hoje (CEO, 13/12: "tela de login segue sendo a antiga") ─────────────
+ * O violeta e o "turno•" de bolinha eram o visual de novembro. Agora: os cinzas neutros do app
+ * (`--ws-*` de app-look.css), a logo com os olhos (a mesma do site), a família de mascotes no pé da
+ * metade de marca e o acento do app (#7f65e8) só nos detalhes. Fica no fim para valer sobre o resto,
+ * e o bloco do celular continua escondendo o que não cabe na faixa. */
+.ent {
+  --background: #ffffff;
+  --foreground: #1b1b1b;
+  --card: #ffffff;
+  --primary: #1b1b1b;
+  --primary-foreground: #ffffff;
+  --muted: #f1f1f1;
+  --muted-foreground: #6b6b6b;
+  --border: #e7e7e7;
+  --input: #e2e2e2;
+  --ring: #7f65e8;
+  --marca-fundo: linear-gradient(165deg, #f7f7f5 0%, #f1f0ec 55%, #ebe9e4 100%);
+  --marca-brilho-1: rgb(51 85 255 / 0.13);
+  --marca-brilho-2: rgb(127 101 232 / 0.1);
+  --marca-ponto: rgb(27 27 27 / 0.07);
+  --marca-vidro: rgb(255 255 255 / 0.86);
+  --marca-vidro-borda: rgb(0 0 0 / 0.06);
+  --marca-sombra: 0 18px 44px -20px rgb(0 0 0 / 0.22);
+  --turno-acento: #7f65e8;
+  --turno-acento-2: #9a86f0;
+}
+.dark .ent,
+.dark.ent {
+  --background: #171717;
+  --foreground: #f1f1f0;
+  --card: #1d1d1d;
+  --primary: #f1f1f0;
+  --primary-foreground: #171717;
+  --muted: #232323;
+  --muted-foreground: #999999;
+  --border: #2c2c2c;
+  --input: #2c2c2c;
+  --ring: #9a86f0;
+  --marca-fundo: linear-gradient(165deg, #141414 0%, #101010 55%, #0b0b0c 100%);
+  --marca-brilho-1: rgb(51 85 255 / 0.2);
+  --marca-brilho-2: rgb(127 101 232 / 0.14);
+  --marca-ponto: rgb(255 255 255 / 0.06);
+  --marca-vidro: rgb(29 29 29 / 0.82);
+  --marca-vidro-borda: rgb(255 255 255 / 0.08);
+  --marca-sombra: 0 18px 48px -18px rgb(0 0 0 / 0.7);
+  --turno-acento: #9a86f0;
+  --turno-acento-2: #b3a4f5;
+}
+@media (prefers-color-scheme: dark) {
+  .ent.ent-system {
+    --background: #171717;
+    --foreground: #f1f1f0;
+    --card: #1d1d1d;
+    --primary: #f1f1f0;
+    --primary-foreground: #171717;
+    --muted: #232323;
+    --muted-foreground: #999999;
+    --border: #2c2c2c;
+    --input: #2c2c2c;
+    --ring: #9a86f0;
+    --marca-fundo: linear-gradient(
+      165deg,
+      #141414 0%,
+      #101010 55%,
+      #0b0b0c 100%
+    );
+    --marca-brilho-1: rgb(51 85 255 / 0.2);
+    --marca-brilho-2: rgb(127 101 232 / 0.14);
+    --marca-ponto: rgb(255 255 255 / 0.06);
+    --marca-vidro: rgb(29 29 29 / 0.82);
+    --marca-vidro-borda: rgb(255 255 255 / 0.08);
+    --marca-sombra: 0 18px 48px -18px rgb(0 0 0 / 0.7);
+    --turno-acento: #9a86f0;
+    --turno-acento-2: #b3a4f5;
+  }
+}
+/* A logo nova tem a proporção 88×26: 28 px de altura dá a mesma largura da antiga. */
+.ent-logo {
+  height: 28px;
+}
+.ent-marca {
+  grid-template-rows: 1fr auto auto;
+}
+/* O rosto do Turno: o mascote de boné, recortado na cabeça, num círculo cobalto claro. */
+.ent-face img {
+  border-radius: 50%;
+}
+.ent-face-turno {
+  border-radius: 50%;
+  overflow: hidden;
+  background: #dfe5ff;
+}
+.ent-face-turno img {
+  object-fit: cover;
+  object-position: 50% 8%;
+  transform: scale(1.35);
+  transform-origin: 50% 20%;
+  border-radius: 0;
+}
+.ent-familia {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(2px, 0.9vw, 14px);
+  padding: 0 40px 18px;
+  pointer-events: none;
+}
+.ent-familia img {
+  height: clamp(64px, 8.4vh, 104px);
+  width: auto;
+  filter: drop-shadow(0 10px 12px rgb(0 0 0 / 0.14));
+  animation: ent-aceno 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ent-familia img:nth-child(2) {
+  animation-delay: 60ms;
+}
+.ent-familia img:nth-child(3) {
+  animation-delay: 120ms;
+}
+.ent-familia img:nth-child(4) {
+  animation-delay: 180ms;
+}
+.ent-familia img:nth-child(5) {
+  animation-delay: 240ms;
+}
+.ent-familia img:nth-child(6) {
+  animation-delay: 300ms;
+}
+.ent-familia img:nth-child(7) {
+  animation-delay: 360ms;
+}
+@keyframes ent-aceno {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ent-familia img {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .ent-familia {
+    display: none;
+  }
+}
+@media (max-height: 640px) {
+  .ent-familia {
+    display: none;
+  }
+}
+
+/* ───────────── Entrada v2 · Figma "Onboarding · 1 entrar" (#809) ───────────── */
+.ent.ent-v2 {
+  --background: #ffffff;
+  --foreground: #1b1b1b;
+  --card: #ffffff;
+  --primary: #1b1b1b;
+  --primary-foreground: #ffffff;
+  --muted: #f7f7f7;
+  --muted-foreground: #5f5f5f;
+  --destructive: #c93b3b;
+  --border: #e7e7e7;
+  --input: #dcdcdc;
+  --ring: #3355ff;
+  --ent-campo-fundo: #ffffff;
+  --v2-painel: #f7f7f7;
+  --v2-painel-borda: #e7e7e7;
+  --v2-terciario: #6f6f6f;
+  --v2-divisor: #e5e5e5;
+  --v2-oauth-bg: #ffffff;
+  --v2-oauth-hover: #f7f7f7;
+  --v2-passo: #dcdcdc;
+  --v2-chao: radial-gradient(
+    ellipse at center,
+    rgb(0 0 0 / 0.16) 0%,
+    rgb(0 0 0 / 0.06) 45%,
+    transparent 74%
+  );
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100dvh;
+  height: auto;
+  padding: 12px;
+  gap: 0;
+  background: var(--background);
+}
+
+.dark .ent.ent-v2,
+.dark.ent.ent-v2 {
+  --background: #151515;
+  --foreground: #ededeb;
+  --card: #1c1c1c;
+  --primary: #ededeb;
+  --primary-foreground: #0b0b0c;
+  --muted: #212121;
+  --muted-foreground: #a6a6a3;
+  --destructive: #f58780;
+  --border: #2b2b2b;
+  --input: #363636;
+  --ring: #4d6bff;
+  --ent-campo-fundo: #212121;
+  --v2-painel: #1c1c1c;
+  --v2-painel-borda: #2b2b2b;
+  --v2-terciario: #71716e;
+  --v2-divisor: #363636;
+  --v2-oauth-bg: transparent;
+  --v2-oauth-hover: rgb(255 255 255 / 0.04);
+  --v2-passo: #363636;
+  --v2-chao: radial-gradient(
+    ellipse at center,
+    rgb(0 0 0 / 0.56) 0%,
+    rgb(0 0 0 / 0.24) 48%,
+    transparent 76%
+  );
+}
+
+/*
+ * Medidas copiadas do código gerado dos quadros "Onboarding · 1 entrar" (1440 e 390, claro e
+ * escuro, pt e en; arquivo Turno — Design System). O quadro de 1440×900 é centrado na altura da
+ * janela: --v2-y é o quanto sobra acima dele.
+ */
+@font-face {
+  font-family: "Geist";
+  src: url("./fontes/geist-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.ent.ent-v2 {
+  --v2-y: max(0px, calc((100dvh - 900px) / 2));
+  grid-template-columns: minmax(0, 700fr) minmax(0, 716fr);
+  position: relative;
+}
+
+.ent.ent-v2 .ent-marca {
+  position: relative;
+  display: grid;
+  place-items: center;
+  grid-template-rows: 1fr;
+  min-height: calc(100dvh - 24px);
+  padding: 40px 0;
+  background: var(--v2-painel);
+  border: 1px solid var(--v2-painel-borda);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.ent.ent-v2 .ent-marca::before,
+.ent.ent-v2 .ent-marca::after {
+  display: none;
+  content: none;
+}
+
+.ent.ent-v2 .ent-palco-v2 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 620px;
+}
+
+/* Caixa 150×54,5 do quadro; o desenho do logotipo ocupa 126 px de largura no meio dela. */
+.ent.ent-v2 .ent-palco-v2 .ent-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 150px;
+  height: 54.5px;
+  margin: 0 0 56px;
+}
+
+.ent.ent-v2 .ent-palco-v2 .ent-logo img {
+  width: 126px;
+  height: auto;
+}
+
+/* Família 620×230: posições em % do quadro, para escalar junto quando a metade estreita. */
+.ent.ent-v2 .ent-familia-v2 {
+  position: relative;
+  width: min(100%, 620px);
+  aspect-ratio: 620 / 230;
+  pointer-events: none;
+}
+
+/* O vídeo da família (familia-entrar, 1240×460 com alfa) ocupa o quadro inteiro; a sombra do chão
+   já vem nele. O pôster é o primeiro quadro, e o vídeo entra devagar só quando já está tocando. */
+.ent.ent-v2 .ent-familia-poster,
+.ent.ent-v2 .ent-familia-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ent.ent-v2 .ent-familia-video {
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.ent.ent-v2 .ent-familia-v2.tocando .ent-familia-video {
+  opacity: 1;
+}
+
+.ent.ent-v2 .ent-familia-v2.tocando .ent-familia-poster {
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.ent.ent-v2 .ent-familia-legenda {
+  margin: 40px 0 0;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--v2-terciario);
+  text-align: center;
+}
+
+/* Metade da ação: a coluna começa a 83 px da borda do painel e a 177 px do topo do quadro. */
+.ent.ent-v2 .ent-acao {
+  position: relative;
+  display: block;
+  padding: calc(var(--v2-y) + 165px) 24px 120px 11.6%;
+  justify-items: start;
+  min-width: 0;
+}
+
+.ent.ent-v2 .ent-acao .ent-centro {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  margin: 0;
+}
+
+.ent.ent-v2 .ent-acao .ent-coluna {
+  display: block;
+  max-width: 480px;
+  margin: 0;
+}
+
+.ent.ent-v2 .ent-acao .ent-logo {
+  display: none;
+}
+
+.ent.ent-v2 .ent-progresso {
+  position: absolute;
+  top: calc(var(--v2-y) + 73px);
+  right: 9.375%;
+  display: flex;
+  gap: 5px;
+}
+
+.ent.ent-v2 .ent-progresso i {
+  width: 22px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--v2-passo);
+}
+
+.ent.ent-v2 .ent-progresso i:first-child {
+  background: var(--foreground);
+}
+
+.ent.ent-v2 h1 {
+  font-family:
+    "Geist", "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: 42px;
+  line-height: 48px;
+  font-weight: 600;
+  letter-spacing: -1.344px;
+  color: var(--foreground);
+}
+
+.ent.ent-v2 .ent-sub {
+  max-width: 440px;
+  margin: 14px 0 0;
+  font-size: 16px;
+  line-height: 25px;
+  color: var(--muted-foreground);
+}
+
+.ent.ent-v2 .ent-bloco,
+.ent.ent-v2 .ent-rodape-form {
+  max-width: 320px;
+}
+
+.ent.ent-v2 .ent-bloco {
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.ent.ent-v2 .ent-bloco-sep,
+.ent.ent-v2 .ent-bloco-social {
+  margin-top: 22px;
+}
+
+.ent.ent-v2 .ent-campo {
+  gap: 7px;
+}
+
+.ent.ent-v2 .ent-linha label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.ent.ent-v2 .ent-caixa {
+  height: 46px;
+  border-radius: 12px;
+  padding: 0 14px;
+  background: var(--ent-campo-fundo);
+  border: 1px solid var(--input);
+}
+
+.ent.ent-v2 .ent-caixa input {
+  font-size: 15px;
+  color: var(--foreground);
+}
+
+.ent.ent-v2 .ent-olho {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: -5px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  flex: none;
+}
+
+.ent.ent-v2 .ent-olho:hover:not(:disabled) {
+  color: var(--foreground);
+}
+
+.ent.ent-v2 .ent-esqueci-linha {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 5px;
+}
+
+.ent.ent-v2 .ent-esqueci-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+.ent.ent-v2 .ent-esqueci-link:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.ent.ent-v2 .ent-btn {
+  height: 46px;
+  border-radius: 23px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ent.ent-v2 .ent-btn.primario {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.ent.ent-v2 .ent-btn.google,
+.ent.ent-v2 .ent-btn.microsoft,
+.ent.ent-v2 .ent-btn.contorno {
+  background: var(--v2-oauth-bg);
+  border: 1px solid var(--input);
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.ent.ent-v2 .ent-btn.google:hover:not([disabled]),
+.ent.ent-v2 .ent-btn.microsoft:hover:not([disabled]),
+.ent.ent-v2 .ent-btn.contorno:hover:not([disabled]) {
+  background: var(--v2-oauth-hover);
+  box-shadow: none;
+}
+
+.ent.ent-v2 .ent-providers-row {
+  display: grid;
+  gap: 10px;
+}
+
+.ent.ent-v2 .ent-providers-row.multi {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ent.ent-v2 .ent-divisor {
+  font-size: 12.5px;
+  color: var(--v2-terciario);
+}
+
+.ent.ent-v2 .ent-divisor::before,
+.ent.ent-v2 .ent-divisor::after {
+  background: var(--v2-divisor);
+}
+
+.ent.ent-v2 .ent-rodape-form {
+  margin-top: 22px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+  text-align: left;
+}
+
+.ent.ent-v2 .ent-link-strong {
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Termos no pé do quadro (topo em 815 de 900), alinhados à coluna. */
+.ent.ent-v2 .ent-termos {
+  position: absolute;
+  left: 11.6%;
+  bottom: calc(var(--v2-y) + 55px);
+  max-width: min(540px, calc(88.4% - 24px));
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--v2-terciario);
+}
+
+/* Celular (quadro 390×844): uma coluna de 342 px, 24 px de margem, 56 px no topo. */
+@media (max-width: 760px) {
+  .ent.ent-v2 {
+    grid-template-columns: 1fr;
+    padding: 56px 24px 34px;
+    min-height: 100dvh;
+    align-content: start;
+    justify-items: center;
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+  }
+
+  .ent.ent-v2 .ent-progresso {
+    position: static;
+    order: -1;
+    justify-self: stretch;
+    justify-content: flex-end;
+    width: 100%;
+    max-width: 342px;
+    margin: 0 auto;
+    height: 24px;
+    align-items: center;
+  }
+
+  .ent.ent-v2 .ent-marca {
+    height: auto;
+    display: block;
+    min-height: 0;
+    width: 100%;
+    max-width: 342px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .ent.ent-v2 .ent-palco-v2 .ent-logo {
+    margin: 8px 0 14px;
+  }
+
+  .ent.ent-v2 .ent-familia-legenda {
+    display: none;
+  }
+
+  .ent.ent-v2 .ent-acao {
+    width: 100%;
+    max-width: 342px;
+    padding: 14px 0 0;
+  }
+
+  .ent.ent-v2 .ent-acao .ent-centro {
+    padding-top: 0;
+  }
+
+  .ent.ent-v2 .ent-acao .ent-centro,
+  .ent.ent-v2 .ent-acao .ent-coluna,
+  .ent.ent-v2 .ent-bloco,
+  .ent.ent-v2 .ent-rodape-form,
+  .ent.ent-v2 .ent-sub {
+    max-width: none;
+  }
+
+  .ent.ent-v2 h1 {
+    font-size: 30px;
+    line-height: 36px;
+    letter-spacing: -0.96px;
+  }
+
+  .ent.ent-v2 .ent-sub {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .ent.ent-v2 .ent-bloco {
+    margin-top: 18px;
+  }
+
+  .ent.ent-v2 .ent-bloco-sep,
+  .ent.ent-v2 .ent-bloco-social {
+    margin-top: 14px;
+  }
+
+  .ent.ent-v2 .ent-rodape-form {
+    margin-top: 14px;
+    text-align: center;
+  }
+
+  .ent.ent-v2 .ent-termos {
+    position: static;
+    max-width: none;
+    margin-top: 10px;
+    text-align: center;
+  }
+}

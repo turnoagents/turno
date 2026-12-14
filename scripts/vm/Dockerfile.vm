@@ -1,0 +1,117 @@
+# #491 M1 — rootfs da VM (ext4) a partir da imagem do servidor
+#
+# FROM the signed server image (same code the Docker default runs) plus the embedded Postgres 17 and
+# pgvector at the same versions as pgvector/pgvector:pg17, s6-overlay (already in the base) and the
+# M2 guest in desktop/vm-guest/**
+#
+# Heavy: build only through Shared/team/bin/pesado.sh, outside 9h–14h, with 15 GB free afterwards.
+ARG TURNO_SERVER_IMAGE
+FROM ${TURNO_SERVER_IMAGE}
+
+USER root
+ARG SOURCE_DATE_EPOCH=1764547200
+ARG PG_VERSION=17.11-1.pgdg24.04+2
+ARG PGVECTOR_VERSION=0.8.7
+ARG KERNEL_VERSION
+ARG PGVECTOR_APT_VERSION=0.8.7-1.pgdg24.04+1
+ENV SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH} \
+    PGDATA=/var/lib/postgresql/data \
+    DEBIAN_FRONTEND=noninteractive
+
+# Postgres and pgvector from apt.postgresql.org, pinned to the same minor the Docker image uses.
+# The base image is Debian bookworm (the turno-server's base); the codename is read, not assumed.
+# The main index drops old builds (0.8.7-1+1 left it on 12/2026); the project's archive keeps them all,
+# so a pin stays installable.
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends ca-certificates curl gnupg; \
+    . /etc/os-release; \
+    install -d /etc/apt/keyrings; \
+    curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+      | gpg --dearmor -o /etc/apt/keyrings/pgdg.gpg; \
+    echo "deb [signed-by=/etc/apt/keyrings/pgdg.gpg] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+      > /etc/apt/sources.list.d/pgdg.list; \
+    echo "deb [signed-by=/etc/apt/keyrings/pgdg.gpg] https://apt-archive.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg-archive main" \
+      >> /etc/apt/sources.list.d/pgdg.list; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      "postgresql-17=${PG_VERSION}" \
+      "postgresql-17-pgvector=${PGVECTOR_APT_VERSION}" \
+      nftables iproute2 kmod e2fsprogs util-linux; \
+    command -v mkfs.ext4 resize2fs blkid; \
+    rm -rf /var/lib/apt/lists/*; \
+    install -d -o postgres -g postgres /var/lib/postgresql/data /run/postgresql; \
+    test "$(grep -h default_version /usr/share/postgresql/17/extension/vector.control)" \
+      = "default_version = '${PGVECTOR_VERSION}'"
+
+# The M2 guest owns the s6 services, the turno-init and the vsock proxy. The M1 copies the tree as
+# delivered; the stub README is replaced by the M2.
+COPY desktop/vm-guest/ /opt/turno/vm-guest/
+# Alpine's kernel modules are gzipped; the guest's late modprobe (nftables) needs them as .ko with
+# a modules.dep for the running kernel.
+COPY .vm-build/linux-virt.apk /tmp/linux-virt.apk
+RUN set -eux; \
+    tar -xzf /tmp/linux-virt.apk -C /usr "lib/modules/$KERNEL_VERSION"; \
+    find "/usr/lib/modules/$KERNEL_VERSION" -name '*.ko.gz' -exec gunzip -f {} \;; \
+    depmod -a "$KERNEL_VERSION"; \
+    rm -f /tmp/linux-virt.apk
+# s6-rc services (M2): the server image already has s6-overlay 3.2.1.0, but its own api/postgres
+# services assume an external database and an environment given by Docker. The VM runs its own
+# stack, so the base services and their user-bundle entries are removed before the guest's are
+# added. s6-overlay reads the user bundle from /etc/s6-overlay/s6-rc.d/user/contents.d.
+# /opt/turno-env points at the /run tmpfs (#491 r5 hardening): the keys leave with the boot and
+# never reach the rootfs image on the Mac's disk.
+RUN set -eux; \
+    rm -rf /etc/s6-overlay/s6-rc.d/api \
+           /etc/s6-overlay/s6-rc.d/computer \
+           /etc/s6-overlay/s6-rc.d/computer-token \
+           /etc/s6-overlay/s6-rc.d/install-token \
+           /etc/s6-overlay/s6-rc.d/migrate \
+           /etc/s6-overlay/s6-rc.d/model-accounts-home \
+           /etc/s6-overlay/s6-rc.d/postgres \
+           /etc/s6-overlay/s6-rc.d/postgres-init; \
+    rm -f /etc/s6-overlay/s6-rc.d/user/contents.d/*; \
+    ln -sfn /run/turno-env /opt/turno-env
+COPY desktop/vm-guest/s6/ /etc/s6-overlay/s6-rc.d/
+COPY desktop/vm-guest/scripts/ /etc/s6-overlay/scripts/
+# THE IMAGE'S ENV DOES NOT SURVIVE `docker export`. Under Docker the server also gets every `ENV` of
+# its Dockerfile: where the Hermes runtime is, the Claude and Grok programs with their checksums, the
+# build's identity. Without them the machine had no account sign-in at all. They are written once
+# here, before the app's own environment, which wins. The database address and the ports are the
+# guest's, not the image's. PATH is joined, not replaced: s6's own tools live in the one it sets.
+RUN set -eux; \
+    printenv | grep -E '^[A-Za-z_][A-Za-z0-9_]*=' \
+      | grep -vE '^(HOME|PATH|HOSTNAME|PWD|OLDPWD|SHLVL|_|USER|TERM|DATABASE_URL|EMBEDDED_[A-Z]+|PORT|HOST|PGDATA|DEBIAN_FRONTEND|SOURCE_DATE_EPOCH|PG_VERSION|PGVECTOR_[A-Z_]+|KERNEL_VERSION|TURNO_SERVER_IMAGE|NODE_OPTIONS)=' \
+      | sed "s/'/'\\\\''/g; s/=/='/; s/\$/'/" > /opt/turno/image-env; \
+    echo "PATH='$PATH':\"\$PATH\"" >> /opt/turno/image-env; \
+    chmod 0644 /opt/turno/image-env; \
+    . /opt/turno/image-env; \
+    test -n "$HERMES_MODEL_ACCOUNTS_PYTHON" -a -n "$HERMES_CLAUDE_CODE_EXECUTABLE" -a -n "$APP_DIST_DIR"
+# Ensure the VM rootfs carries the one-shot COMPUTER_TOKEN_FILE support (#752) and /tmp 1777 (#750).
+COPY agent-computer/src/index.ts /app/agent-computer/src/index.ts
+RUN chmod 1777 /tmp
+
+# The guest's two binaries: the C agent (clock/SHUTDOWN on vsock 1025) and the Rust vsock proxy
+# (1024 -> 127.0.0.1:3001). Built here, not baked into the repo. Both static for the guest.
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends gcc libc6-dev curl ca-certificates; \
+    gcc -O2 -static -o /opt/turno/vm-guest/agent/turno-guest-agent \
+      /opt/turno/vm-guest/agent/guest-agent.c; \
+    curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.83.0; \
+    . "$HOME/.cargo/env"; \
+    rustup target add aarch64-unknown-linux-musl; \
+    cd /opt/turno/vm-guest/vsock; \
+    cargo build --release --target aarch64-unknown-linux-musl; \
+    cp target/aarch64-unknown-linux-musl/release/turno-vsock-proxy /opt/turno/vm-guest/vsock/; \
+    rm -rf /var/lib/apt/lists/* "$HOME/.cargo" /opt/turno/vm-guest/vsock/target
+
+# The server image already installs s6-overlay; the VM boots it as PID 1 (init=/init).
+# The rootfs is a single ext4 file; /workspace, /opt/data and /var/lib/postgresql live on the data disk.
+ENV TURNO_RUNTIME=vm \
+    OPENBOT_VM_GUEST=/opt/turno/vm-guest
+LABEL org.opencontainers.image.title="turno-vm-rootfs" \
+      org.opencontainers.image.source="https://github.com/turnoagents/turno" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
+
+ENTRYPOINT ["/init"]

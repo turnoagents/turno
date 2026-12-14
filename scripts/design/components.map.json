@@ -1,0 +1,392 @@
+{
+  "$comment": "Mapa Figma -> app do piloto Figma->código (#495). Chave = nome do conjunto (COMPONENT_SET) no Figma. 'kind': component (peça do app), plain (casca/estrutura gerada com classes de token, sem componente do app), container (peça do app que embrulha os filhos). 'status': piloto = contrato fechado para o piloto; provisorio = medido mas ainda sem aprovação do Atlas.",
+  "figmaFile": "54gSmUgqFan00emkrESXTN",
+  "pieces": {
+    "Botão": {
+      "kind": "component",
+      "status": "piloto",
+      "import": {
+        "module": "@/components/ui/button",
+        "name": "Button"
+      },
+      "props": {
+        "variant": {
+          "from": "Variante",
+          "map": {
+            "Primário": "default",
+            "Secundário": "secondary",
+            "Contorno": "outline",
+            "Fantasma": "ghost",
+            "Perigo": "destructive"
+          },
+          "fallback": "default"
+        },
+        "size": {
+          "from": "Tamanho",
+          "map": {
+            "sm": "sm",
+            "md": "default",
+            "lg": "lg",
+            "xl": "xl"
+          },
+          "fallback": "default"
+        },
+        "disabled": {
+          "from": "Estado",
+          "equals": "Desabilitado"
+        }
+      },
+      "slot": {
+        "label": "Rótulo",
+        "icon": true
+      },
+      "figma": {
+        "altura": 32,
+        "pad": [0, 12, 0, 10],
+        "gap": 6,
+        "raio": 8,
+        "texto": "13/20 Medium"
+      },
+      "app": {
+        "altura": 32,
+        "pad": [0, 10, 0, 10],
+        "gap": 6,
+        "raio": 8,
+        "texto": "13/20 500"
+      },
+      "diffs": [
+        "pad direita 12 no Figma x 10 no app (2 px)",
+        "com ícone, o Figma usa 10 à esquerda; o app usa 8 (has-data-[icon=inline-start]:pl-2)"
+      ]
+    },
+    "Campo": {
+      "kind": "component",
+      "status": "piloto",
+      "import": {
+        "module": "@/components/ui/input",
+        "name": "Input"
+      },
+      "props": {
+        "size": {
+          "from": "Tamanho",
+          "map": {
+            "lg": "xl"
+          },
+          "fallback": null
+        }
+      },
+      "slot": {
+        "placeholder": "Valor",
+        "icon": true
+      },
+      "figma": {
+        "altura": 32,
+        "pad": [0, 10, 0, 10],
+        "gap": 8,
+        "raio": 8,
+        "texto": "13/20 Regular",
+        "borda": "#dedede"
+      },
+      "app": {
+        "altura": 36,
+        "pad": [0, 10, 0, 10],
+        "gap": 0,
+        "raio": 12,
+        "texto": "14/22 (13 a partir de md)"
+      },
+      "diffs": [
+        "altura 32 no Figma x 36 no app (h-9) — o tamanho md do Figma não existe no Input",
+        "raio 8 (md) x 12 (rounded-lg)",
+        "texto 13 x 14 no 390 (o app só desce para 13 a partir de md)",
+        "o espaço de 8 entre ícone e texto não existe no Input: o app compõe o ícone por fora"
+      ]
+    },
+    "Item de menu": {
+      "kind": "component",
+      "status": "piloto",
+      "import": {
+        "module": "@/components/ui/dropdown-menu",
+        "name": "DropdownMenuItem"
+      },
+      "props": {
+        "variant": {
+          "from": "Tipo",
+          "map": {
+            "Padrão": "default",
+            "Selecionado": "default",
+            "Perigo": "destructive"
+          },
+          "fallback": "default"
+        }
+      },
+      "slot": {
+        "label": "Rótulo",
+        "icon": true
+      },
+      "figma": {
+        "altura": 32,
+        "pad": [0, 8, 0, 8],
+        "gap": 8,
+        "raio": 6,
+        "texto": "13/20 Regular"
+      },
+      "app": {
+        "altura": 28,
+        "pad": [4, 6, 4, 6],
+        "gap": 6,
+        "raio": 8,
+        "texto": "13/20"
+      },
+      "diffs": [
+        "altura 32 no Figma x 28 no app (py-1 sobre 20 de texto)",
+        "pad 8 x 6 nas laterais",
+        "raio 6 x 8",
+        "gap 8 x 6",
+        "o 'Selecionado' do Figma não vira prop no app: o menu marca com ✓ no item, não com variante"
+      ]
+    },
+    "Botão de ícone": {
+      "kind": "component",
+      "status": "piloto",
+      "import": {
+        "module": "@/components/ui/button",
+        "name": "Button"
+      },
+      "props": {
+        "variant": {
+          "from": "Variante",
+          "map": {
+            "Fantasma": "ghost",
+            "Contorno": "outline",
+            "Primário": "default"
+          },
+          "fallback": "ghost"
+        },
+        "size": {
+          "from": "Tamanho",
+          "map": {
+            "sm": "icon-sm",
+            "md": "icon",
+            "lg": "icon-lg"
+          },
+          "fallback": "icon"
+        }
+      },
+      "slot": {
+        "icon": true
+      },
+      "figma": {
+        "tamanhos": {
+          "sm": 28,
+          "md": 32,
+          "lg": 36
+        },
+        "raio": 8,
+        "medido": "sm e md no quadro 2:15033; lg só na tabela do DS"
+      },
+      "app": {
+        "tamanhos": {
+          "icon-sm": 28,
+          "icon": 32,
+          "icon-lg": 36
+        },
+        "raio": 8
+      },
+      "diffs": [
+        "iguais nas duas que o quadro traz: sm 28 e md 32, raio 8",
+        "lg 36 não foi medido no quadro extraído (só a tabela do DS): pendência de leitura",
+        "Padrão/Hover/Foco/Desabilitado do Figma não viram props: o app desenha os três primeiros por CSS e o último por `disabled`; só Padrão foi medido"
+      ]
+    },
+    "Selo": {
+      "kind": "component",
+      "status": "provisorio",
+      "import": {
+        "module": "@/components/ui/badge",
+        "name": "Badge"
+      },
+      "props": {
+        "tone": {
+          "from": "Tom",
+          "map": {
+            "Neutro": "neutral",
+            "Positivo": "positive",
+            "Atenção": "caution",
+            "Negativo": "negative"
+          },
+          "fallback": "neutral"
+        }
+      },
+      "slot": {
+        "label": "Rótulo"
+      },
+      "figma": {
+        "altura": 20,
+        "pad": [0, 6, 0, 6],
+        "raio": 4,
+        "texto": "11/14 +2% Medium",
+        "fundo": "#d4952a a 15% (tint)"
+      },
+      "app": {
+        "altura": 19,
+        "pad": [0, 6, 0, 6],
+        "raio": 8,
+        "texto": "11/14 500",
+        "fundo": "tint de 10–15%"
+      },
+      "diffs": [
+        "altura 20 x 19 (1 px)",
+        "raio 4 x 8 (o app usa o raio de controle)",
+        "o tint do Figma é #d4952a a 15% com texto #8a5a12; o app usa amber-500/10 com amber-700 — percentual e matiz diferentes",
+        "FUNDO NÃO MEDIDO: o export trouxe #D4952A sem alfa e o render do quadro mostra um tint; ler a pintura/a variável antes de fechar esta peça"
+      ]
+    },
+    "Cartão de tarefa": {
+      "kind": "container",
+      "status": "piloto",
+      "import": {
+        "module": "@/components/board/board-card",
+        "name": "BoardCard"
+      },
+      "slot": {
+        "children": true
+      },
+      "figma": {
+        "pad": [12, 12, 12, 12],
+        "raio": 12,
+        "gap": 8,
+        "borda": "#e7e7e7"
+      },
+      "app": {
+        "pad": [12, 12, 12, 12],
+        "raio": 12,
+        "gap": "sem gap: o cartão do app é a superfície, o conteúdo vai por fora"
+      },
+      "diffs": [
+        "pad 12, raio 12 e borda #E7E7E7 iguais no BoardCard",
+        "o gap de 8 entre as linhas vem do chamador: o BoardCard não tem gap próprio (o gerador embrulha os filhos num flex-col gap-2)"
+      ]
+    },
+    "Avatar": {
+      "kind": "inline",
+      "status": "provisorio",
+      "import": null,
+      "slot": {
+        "label": "Inicial"
+      },
+      "figma": {
+        "tamanho": 20,
+        "raio": "full",
+        "fundo": "#7285d5",
+        "texto": "11/14 +2% Medium, #ffffff"
+      },
+      "app": {
+        "tamanho": "20 (size-5)",
+        "fundo": "chart-2",
+        "texto": "text-caption-micro text-text-inverse"
+      },
+      "diffs": [
+        "o app não tem um componente de avatar solto: os avatares vivem nas linhas de agente e no workspace; o piloto desenha o círculo com tokens"
+      ]
+    },
+    "Cabeçalho de coluna": {
+      "kind": "plain",
+      "status": "provisorio",
+      "import": null,
+      "figma": {
+        "altura": 36,
+        "pad": [0, 8, 0, 8],
+        "gap": 8,
+        "texto": "14/20 Medium + contagem 12/16 Regular"
+      },
+      "app": null,
+      "diffs": [
+        "não existe no app: a coluna do quadro é desenhada na página de Tarefas, sem componente exportado"
+      ]
+    },
+    "Shell/Quadro": {
+      "kind": "plain",
+      "status": "provisorio",
+      "import": null,
+      "diffs": [
+        "casca: gerada como div com classes de token; no app ela é a página, com roteador e dados"
+      ]
+    },
+    "Topo mobile": {
+      "kind": "plain",
+      "status": "provisorio",
+      "import": null,
+      "diffs": [
+        "casca: o app desenha o topo em app-frame.tsx (h-[52px]), não como componente reaproveitável"
+      ]
+    },
+    "Barra da página": {
+      "kind": "plain",
+      "status": "provisorio",
+      "import": null,
+      "diffs": [
+        "casca: no app a barra é montada pela página (PageShell), não é componente isolado"
+      ]
+    },
+    "Barra de abas mobile": {
+      "kind": "plain",
+      "status": "provisorio",
+      "import": null,
+      "diffs": [
+        "casca: a barra de abas do 390 não existe como componente exportado no app"
+      ]
+    },
+    "Controle segmentado": {
+      "kind": "plain",
+      "status": "provisorio",
+      "import": null,
+      "diffs": [
+        "o app tem SegmentedControl em components/ui; o piloto não o mapeia porque a instância está oculta no quadro"
+      ]
+    },
+    "Segmento": {
+      "kind": "plain",
+      "status": "provisorio",
+      "import": null,
+      "diffs": ["idem: oculto no quadro"]
+    }
+  },
+  "icons": {
+    "ícone/layout-sidebar": "IconLayoutSidebar",
+    "ícone/search": "IconSearch",
+    "ícone/filter": "IconFilter",
+    "ícone/plus": "IconPlus",
+    "ícone/robot": "IconRobot",
+    "ícone/circle-half-2": "IconCircleHalf2",
+    "ícone/message": "IconMessage",
+    "ícone/home": "IconHome",
+    "ícone/checklist": "IconListCheck",
+    "ícone/calendar": "IconCalendar",
+    "ícone/dots": "IconDots"
+  },
+  "fills": {
+    "#ffffff": "bg-canvas",
+    "#f9f9f9": "bg-sidebar",
+    "#fafafa": "bg-sunken",
+    "#f5f5f5": "bg-muted",
+    "#242424": "action-primary"
+  },
+  "textColors": {
+    "#1b1b1b": "text-strong",
+    "#6b6b6b": "text-muted",
+    "#8a8a8a": "text-faint",
+    "#ffffff": "text-inverse",
+    "#8a5a12": "text-warning"
+  },
+  "borderColors": {
+    "#e7e7e7": "border-default",
+    "#dedede": "border-strong"
+  },
+  "radius": {
+    "4": "rounded-xs",
+    "6": "rounded-sm",
+    "8": "rounded-md",
+    "12": "rounded-lg",
+    "16": "rounded-xl"
+  }
+}

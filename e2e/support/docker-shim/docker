@@ -1,0 +1,28 @@
+#!/bin/bash
+# Sem Docker (E2E_PG_NATIVE=1): os e2e chamam `docker exec [-e K=V] <container> psql ...` para
+# ler e semear o banco. Aqui o banco é o Postgres da máquina (pg-teste.sh), então este `docker`
+# falso roda o comando direto, com as variáveis pedidas e a porta do banco nativo.
+# Só `exec` é aceito; qualquer outro uso falha alto, para não fingir um Docker que não existe.
+set -euo pipefail
+if [ "${1:-}" != "exec" ]; then
+  echo "docker-shim: só 'docker exec' existe no modo sem Docker (pedido: $*)" >&2
+  exit 127
+fi
+shift
+envs=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -e) envs+=("$2"); shift 2 ;;
+    -e*) envs+=("${1#-e}"); shift ;;
+    -i|-t|-it|-ti) shift ;;
+    -u|-w) shift 2 ;;
+    *) break ;;
+  esac
+done
+shift # o nome do container
+cmd="$1"; shift
+case "$cmd" in
+  psql|pg_dump|createdb|dropdb) cmd="${E2E_PGBIN:-/opt/homebrew/opt/postgresql@17/bin}/$cmd" ;;
+esac
+export PGPORT="${E2E_PG_PORT:?E2E_PG_PORT ausente}"
+exec env ${envs[@]+"${envs[@]}"} "$cmd" "$@"

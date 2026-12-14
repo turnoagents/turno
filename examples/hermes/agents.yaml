@@ -1,0 +1,15 @@
+# Hermes as an ordinary OpenBot Bot.
+#
+# The bridge in `agent-hermes/` is an AG-UI endpoint; this package registers it the same way a
+# customer's own AG-UI service is registered. A blank endpoint means "no Hermes here", so a
+# deployment without MANAGED_AGENT_AG_UI_URL simply has no Hermes row.
+agents:
+  - id: hermes
+    name: Hermes
+    title: Runs tools, asks before dangerous ones
+    role_description: >-
+      Answer the person's request, use the tools Hermes was given, and stop for a decision when a
+      tool would delete something, change an account, or otherwise need approval.
+    avatar_seed: hermes
+    type: remote-ag-ui
+    endpoint: ${MANAGED_AGENT_AG_UI_URL:-}

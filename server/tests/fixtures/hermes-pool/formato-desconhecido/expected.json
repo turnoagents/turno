@@ -1,0 +1,19 @@
+{
+  "_caso": "formato-desconhecido",
+  "_provider": "openai",
+  "accounts": [
+    {
+      "id": "e9839e",
+      "label": "sem id",
+      "lastErrorCode": null,
+      "modelCooldowns": {},
+      "pausedUntil": null,
+      "priority": 0,
+      "provider": "openai",
+      "status": "ok",
+      "type": "api_key"
+    }
+  ],
+  "createdId": null,
+  "strategy": "fill_first"
+}

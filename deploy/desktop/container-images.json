@@ -1,0 +1,26 @@
+{
+  "version": "v1.1.0-beta.10",
+  "images": {
+    "server": {
+      "reference": "ghcr.io/turnoagents/turno-server:1.1.0-beta.9@sha256:9f02abf7b6a4a812189e907e3223b4b03832f31502380116ab168ab8c8cb99e0"
+    },
+    "agent-computer": {
+      "reference": "busybox:1.37"
+    },
+    "supervisor": {
+      "reference": "busybox:1.37"
+    },
+    "agent-bot": {
+      "reference": "busybox:1.37"
+    },
+    "agent-langgraph": {
+      "reference": "busybox:1.37"
+    },
+    "agent-claude-sdk": {
+      "reference": "busybox:1.37"
+    },
+    "agent-langgraph-agui": {
+      "reference": "busybox:1.37"
+    }
+  }
+}

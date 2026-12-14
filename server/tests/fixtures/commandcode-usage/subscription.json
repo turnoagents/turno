@@ -1,0 +1,9 @@
+{
+  "data": {
+    "status": "active",
+    "currentPeriodStart": "2026-11-13T00:00:00Z",
+    "currentPeriodEnd": "2026-12-13T00:00:00Z",
+    "cancelAtPeriodEnd": false,
+    "planId": "goat"
+  }
+}

@@ -1,0 +1,13 @@
+# Add to /opt/turno/Caddyfile, beside the app site. Caddy upgrades WebSockets.
+#
+# The central has no published port; Caddy reaches turno-turn-central on the turno_app network
+# (see deploy/vps/turn/docker-compose.yml). The same host also needs the DNS record
+# signal.turnoagents.com -> the server's public IPv4.
+signal.turnoagents.com {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	header X-Content-Type-Options "nosniff"
+	# The usage ingest is for the collector inside the server, never the internet.
+	respond /internal/* 404
+	reverse_proxy turno-turn-central:3200
+}

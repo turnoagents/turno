@@ -1,0 +1,2 @@
+ALTER TABLE "subagent_runs" DROP CONSTRAINT "subagent_runs_interrupt_reason_check";--> statement-breakpoint
+ALTER TABLE "subagent_runs" ADD CONSTRAINT "subagent_runs_interrupt_reason_check" CHECK ("subagent_runs"."interrupt_reason" IS NULL OR "subagent_runs"."interrupt_reason" IN ('restart', 'lease_expired', 'crash', 'rate_limit', 'inactivity', 'error'));

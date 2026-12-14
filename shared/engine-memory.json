@@ -1,0 +1,23 @@
+{
+  "_readme": "One file for the one rule about memory: what the container engine must give Turno. Read by desktop/src-tauri/src/local_eval.rs (the readiness gate), desktop/src/localReadiness.ts (the sentence on screen), and tests/compose.test.ts (which asserts docker-compose.yml agrees). Every number has a source, named beside it. THE RULE, IN THREE LINES (Atlas/V\u00e9rtice, 16/11). `blocking_memory_mib` is the smallest engine TOTAL that can still leave the pinned CLI its `cli_free_mib` FREE, with Turno's own stack already running: cli_free_mib + idle_stack_mib = 4096 + 770 = 4866 MiB (4.75 GiB). The pinned CLI checks FREE memory at Start, inside the engine ('4 GiB RAM available (requires 4)'); the band where an engine passed the old 4 GiB gate and then failed Start was measured at 4.00\u20134.75 GiB, and this bar is the top of it. Below it Start is refused; at or above it, the CLI's own check at Start decides. `recommended_memory_mib` is blocking_memory_mib + headroom_mib = 5632 MiB (5.5 GiB) and is what the engine must REPORT (`docker info` / `podman info` MemTotal) to run comfortably \u2014 never against the size somebody typed into a settings screen. NO MACHINE THAT WORKS TODAY MAY BECOME REFUSED: between the blocking and the recommended figure the app warns, in pt-BR, that it may be slow and says how to raise the engine's memory; only the blocking figure stops Start. Measured on a 16 GB Mac, 2026-11-15, stack turno-desktop idle: idle_stack_mib 770 (server 323, hermes 258, Postgres 98, worker 32, computer 25 MB); peak_stack_mib 1092 from each container's cgroup memory.peak (server 402, hermes 339, Postgres 167, worker 84, computer 100 MB). A Podman machine of 6144 MiB reports 5922 MiB, so it clears recommended_memory_mib with room. service_limits_mib are the compose mem_limits, about 1.5-2.3x each measured peak, except agent-computer: it runs Chromium, and a browser that is actually open needs far more than its 100 MB idle peak, so its ceiling is 2048 MiB (Atlas, 15/11) and it is the one that must stay generous. They stop ONE runaway from taking the engine, and their sum is a ceiling that only a pathological hour would reach, not a reservation. `machine_*` is what Turno creates; it must report at least recommended_memory_mib.",
+  "cli_free_mib": 4096,
+  "cli_free_cpus": 4,
+  "cli_free_disk_gib": 40,
+  "blocking_memory_mib": 4866,
+  "idle_stack_mib": 770,
+  "peak_stack_mib": 1092,
+  "headroom_mib": 766,
+  "recommended_memory_mib": 5632,
+  "minimum_cpus": 4,
+  "minimum_disk_gib": 40,
+  "machine_memory_mib": 6144,
+  "machine_cpus": 4,
+  "machine_disk_gib": 60,
+  "service_limits_mib": {
+    "server": 768,
+    "hermes": 640,
+    "postgres": 384,
+    "worker": 160,
+    "agent-computer": 2048
+  }
+}

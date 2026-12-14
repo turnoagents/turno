@@ -1,0 +1,6 @@
+channels:
+  - id: revenda
+    name: Revenda
+    description: Peça ao Follow-up para encontrar leads parados e preparar uma mensagem.
+    permitted_agents: [revenda-followup]
+    allowed_groups: [all]

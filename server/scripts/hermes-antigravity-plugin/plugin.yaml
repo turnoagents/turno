@@ -1,0 +1,5 @@
+name: antigravity-acp
+kind: model-provider
+version: 1.0.0
+description: The official Google Antigravity CLI over ACP, signed in with the person's Google AI plan.
+author: Turno

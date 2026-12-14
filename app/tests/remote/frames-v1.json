@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "header_bytes": 9,
+  "max_payload_bytes": 1048576,
+  "frames": [
+    {
+      "name": "open",
+      "kind": "open",
+      "stream": 1,
+      "payload_hex": "7b226d6574686f64223a22474554222c2270617468223a222f6865616c7468222c2268656164657273223a7b7d7d",
+      "frame_hex": "01000000010000002e7b226d6574686f64223a22474554222c2270617468223a222f6865616c7468222c2268656164657273223a7b7d7d"
+    },
+    {
+      "name": "data",
+      "kind": "data",
+      "stream": 1,
+      "payload_hex": "68656c6c6f",
+      "frame_hex": "02000000010000000568656c6c6f"
+    },
+    {
+      "name": "window",
+      "kind": "window",
+      "stream": 1,
+      "payload_hex": "00040000",
+      "frame_hex": "05000000010000000400040000"
+    },
+    {
+      "name": "end",
+      "kind": "end",
+      "stream": 1,
+      "payload_hex": "",
+      "frame_hex": "030000000100000000"
+    },
+    {
+      "name": "reset",
+      "kind": "reset",
+      "stream": 1,
+      "payload_hex": "7b22636f6465223a2263616e63656c6c6564227d",
+      "frame_hex": "0400000001000000147b22636f6465223a2263616e63656c6c6564227d"
+    },
+    {
+      "name": "ping",
+      "kind": "ping",
+      "stream": 0,
+      "payload_hex": "0102030405060708",
+      "frame_hex": "0600000000000000080102030405060708"
+    },
+    {
+      "name": "pong",
+      "kind": "pong",
+      "stream": 0,
+      "payload_hex": "0102030405060708",
+      "frame_hex": "0700000000000000080102030405060708"
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+# Turno on one VPS: the app, the API, the browser, Hermes and PostgreSQL in one container,
+# with Caddy in front for TLS.
+#
+# WHAT IS NOT HERE. The supervisor (per-Bot containers) needs the Docker socket and a platform that
+# allows it; this shape deliberately shares one computer, as the single-container image documents.
+# The routines sweep also needs an external scheduler: see docs/vps.md.
+#
+# The installer writes .env (0600), Caddyfile and this file into /opt/turno and runs
+#   docker compose -p turno --project-directory /opt/turno up -d
+# so the project name, and therefore every volume name, is stable for the backup and update scripts.
+name: turno
+
+services:
+  turno:
+    image: ${TURNO_IMAGE:?set TURNO_IMAGE in /opt/turno/.env}
+    # A locally loaded image must not be pulled. The installer writes `missing`, which pulls only
+    # when the image is absent; update-vps.sh overrides it with an explicit pull.
+    pull_policy: ${TURNO_PULL_POLICY:-missing}
+    restart: unless-stopped
+    # A CEILING, NOT A RESERVATION. Without one this container is measured against the whole VPS, so
+    # the browser's own memory watchdog (COMPUTER_MEMORY_HIGH_PERCENT, which reads the cgroup) never
+    # sees pressure, opens browsers until the kernel OOM-kills the container — and with it the
+    # database that lives in it. With a limit the watchdog closes idle browsers first, which costs a
+    # relaunch and nothing else. The number covers the API, one Chromium per Bot in use, PostgreSQL
+    # and the page cache; the VPS the guide asks for has 4 GB, so this leaves the kernel and Caddy
+    # room. Override it in .env with TURNO_MEMORY_LIMIT on a larger machine.
+    mem_limit: ${TURNO_MEMORY_LIMIT:-3584m}
+    env_file:
+      - .env
+    environment:
+      # The database lives beside the app. Mount the parent, not .../data: a volume mounted at the
+      # data directory can arrive with lost+found and initdb refuses it.
+      EMBEDDED_POSTGRES: "on"
+      # Empty by default. The VPS .env names only the Caddy container's fixed address; trusting a
+      # whole Docker subnet would also trust every service on it, including the Turno container.
+      # deploy/vps pins the network to 172.18.0.0/16, keeps automatic addresses in
+      # 172.18.1.0/24 and Caddy at 172.18.0.10, outside that range.
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
+      TENANT_PACKAGE_DIR: /app/examples/empresa
+      PORT: "3001"
+      SERVER_PORT: "3001"
+      # A Bot's browser closes after ten quiet minutes here, not the thirty the computer defaults to.
+      # Measured (#275): one page is ~740 MiB of Chromium and it stays resident after the run ends, so
+      # on a 4 GB box three Bots that each opened a page once would hold most of the limit for half an
+      # hour. Closing costs a relaunch and nothing else: the profile and its sign-ins are on disk.
+      # Override in .env; 0 keeps browsers resident.
+      COMPUTER_BROWSER_IDLE_MS: ${COMPUTER_BROWSER_IDLE_MS:-600000}
+      COMPUTER_BROWSER_SESSION_MAX_MS: ${COMPUTER_BROWSER_SESSION_MAX_MS:-1800000}
+      # And one that keeps being used is restarted after two hours, at the first two quiet minutes:
+      # Chromium grows over hours and only an exit gives that memory back (#275). 0 switches it off.
+      COMPUTER_BROWSER_MAX_AGE_MS: ${COMPUTER_BROWSER_MAX_AGE_MS:-7200000}
+    volumes:
+      - turno-data:/var/lib/postgresql
+      - turno-workspace:/workspace
+      - turno-profiles:/profiles
+      # The account vault (`HERMES_MODEL_ACCOUNTS_HOME`, default `/opt/data/model-accounts`).
+      # Without it a container recreate forgets every connected AI plan while the database still
+      # says the account is fine. The volume is the same Hermes home the gateway uses.
+      - turno-hermes:/opt/data
+    expose:
+      - "3001"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        # A block scalar: the `? :` in the script would end a plain YAML scalar at ` : `.
+        - >-
+          bun -e "const r = await fetch('http://127.0.0.1:3001/health'); process.exit(r.ok ? 0 : 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      # Migrations and the first initdb run before the API answers; a fresh VPS needs the room.
+      start_period: 120s
+    networks:
+      - app
+
+  # The Hermes gateway, OPT-IN behind the `hermes` profile (COMPOSE_PROFILES=hermes in .env). Its image
+  # is the hermes-gateway target of server/Dockerfile; no release is published yet, so the profile is
+  # off by default and a fresh install does not try to pull it. No published port: the server reaches
+  # it at http://hermes:8642 on the private `app` network. The key is HERMES_API_KEY, from .env.
+  hermes:
+    profiles: ["hermes"]
+    image: ${HERMES_IMAGE:-turno-hermes:local}
+    pull_policy: ${TURNO_PULL_POLICY:-missing}
+    restart: unless-stopped
+    init: true
+    user: "1001:1001"
+    # Refuses to serve without a key: an unset key is an empty string here, not a compose error.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - '[ -n "$$API_SERVER_KEY" ] || { echo "hermes: HERMES_API_KEY is not set; refusing to serve an open API." >&2; exit 1; }; exec /opt/turno/hermes-runtime/python3 -c "from hermes_cli.main import main; main()" "$$@"'
+      - hermes
+    command: ["gateway", "run"]
+    environment:
+      API_SERVER_KEY: ${HERMES_API_KEY:-}
+    expose:
+      - "8642"
+    volumes:
+      - turno-hermes:/opt/data
+    healthcheck:
+      test:
+        - CMD
+        - /opt/turno/hermes-runtime/python3
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8642/health', timeout=4).status == 200 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    networks:
+      - app
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    depends_on:
+      - turno
+    ports:
+      # HTTP is always published: it serves the ACME challenge and, in --no-domain mode, the app.
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      # Only these two leave .env for Caddy. The app's secrets must not reach the TLS terminator.
+      TURNO_DOMAIN: ${TURNO_DOMAIN:-}
+      TURNO_ACME_EMAIL: ${TURNO_ACME_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and account keys survive a container recreate, so a redeploy does not ask
+      # Let's Encrypt for the same certificate again.
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      app:
+        ipv4_address: 172.18.0.10
+
+volumes:
+  turno-data:
+  turno-workspace:
+  turno-profiles:
+  turno-hermes:
+  caddy-data:
+  caddy-config:
+
+networks:
+  app:
+    # Fixed so the proxy's address in TRUSTED_PROXY_CIDRS cannot drift when Docker recreates the
+    # network. `turno` starts first (Caddy waits on it) and would otherwise take the first free
+    # address, .2; the range leaves the fixed addresses below .10 out of the automatic pool and
+    # Caddy takes .10, outside it. Keep this in sync with the VPS .env (`172.18.0.10/32`).
+    ipam:
+      config:
+        - subnet: 172.18.0.0/16
+          ip_range: 172.18.1.0/24

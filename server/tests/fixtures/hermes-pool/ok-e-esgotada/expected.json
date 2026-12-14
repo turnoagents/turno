@@ -1,0 +1,32 @@
+{
+  "_caso": "ok-e-esgotada",
+  "_provider": "openai",
+  "accounts": [
+    {
+      "id": "acc-ok",
+      "label": "Conta boa",
+      "lastErrorCode": null,
+      "modelCooldowns": {},
+      "pauseReason": null,
+      "pausedUntil": null,
+      "priority": 0,
+      "provider": "openai",
+      "status": "ok",
+      "type": "api_key"
+    },
+    {
+      "id": "acc-esgotada",
+      "label": "Esgotada",
+      "lastErrorCode": 429,
+      "modelCooldowns": {},
+      "pauseReason": "window",
+      "pausedUntil": 1795292556.0,
+      "priority": 1,
+      "provider": "openai",
+      "status": "exhausted",
+      "type": "api_key"
+    }
+  ],
+  "createdId": null,
+  "strategy": "round_robin"
+}

@@ -1,0 +1,4 @@
+auth:
+  adopt_external_logins: false
+credential_pool_strategies:
+  anthropic: least_used

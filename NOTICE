@@ -1,0 +1,11 @@
+Turno
+Copyright (C) 2026 The Turno authors. TODO(CEO): replace with the legal entity that holds the copyright.
+
+Turno is licensed under the GNU Affero General Public License, version 3 only (see LICENSE).
+A commercial license is also available for organizations that cannot or do not want to meet the
+AGPL's obligations (see COMMERCIAL-LICENSE.md). Contributions are accepted under the Contributor
+License Agreement in CLA.md.
+
+Turno is derived from OpenBot by CopilotKit, which is licensed under the MIT License. That code keeps
+its original copyright notice and permission notice in LICENSE-MIT-COPILOTKIT, as the MIT License
+requires. Other third-party components and marks are listed in THIRD_PARTY_NOTICES.md.

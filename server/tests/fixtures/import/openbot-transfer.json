@@ -1,0 +1,59 @@
+{
+  "format": "openbot-instance-transfer",
+  "version": 1,
+  "source": { "app": "openbot" },
+  "agents": [
+    {
+      "key": "agent_f3_ana",
+      "name": "Ana",
+      "title": "Pesquisadora",
+      "description": "Ana pesquisa mercados e escreve relatórios curtos com fontes.",
+      "instructions": "Você é a Ana. Leia as fontes antes de responder e diga o que não confirmou.",
+      "provider": "opencode-go",
+      "model": "deepseek-v4.1-flash",
+      "skills": [
+        {
+          "name": "Relatório F3 de mercado",
+          "description": "Prepara um relatório curto com fontes.",
+          "instructions": "Leia as fontes, compare os números e escreva as lacunas."
+        }
+      ],
+      "routines": [
+        {
+          "name": "Reunião semanal",
+          "instruction": "Prepare a pauta da reunião semanal.",
+          "schedule": { "kind": "weekly", "weekday": 1, "time": "09:30" },
+          "timezone": "America/Sao_Paulo",
+          "active": true
+        }
+      ],
+      "memories": [
+        {
+          "text": "A Ana prefere café sem açúcar.",
+          "created_at": "2026-01-01T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "key": "agent_f3_bia",
+      "name": "Bia",
+      "title": "Analista",
+      "description": "Bia analisa os números do time.",
+      "instructions": "Você é a Bia. Revise os números antes de publicar.",
+      "provider": "desconhecido",
+      "model": "modelo-x",
+      "skills": [],
+      "routines": [
+        {
+          "name": "Resumo diário",
+          "instruction": "Resuma os números do dia.",
+          "schedule": { "kind": "daily", "time": "08:00" },
+          "timezone": "UTC",
+          "active": false
+        }
+      ],
+      "memories": []
+    }
+  ],
+  "channels": []
+}

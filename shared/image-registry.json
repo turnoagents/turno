@@ -1,0 +1,5 @@
+{
+  "//": "The one place that names whose registry Turno's own images live in. The CEO created the GitHub organization `turnoagents`, so our images are published under `ghcr.io/turnoagents`, and that is the only namespace a build may name. A missing image of ours is an error the person can act on, never a request: no build pulls its own images from the network. Change this value, and nothing else, if the organization is renamed. Read by the desktop (image_registry.rs, build time) and by scripts/release-local.ts.",
+  "owner": "turnoagents",
+  "registry": "ghcr.io"
+}

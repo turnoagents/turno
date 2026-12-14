@@ -1,0 +1,5 @@
+name: claude-code-acp
+kind: model-provider
+version: 1.0.0
+description: The official Claude Code CLI over ACP, with the Platform MCP as its only tool source.
+author: OpenBot

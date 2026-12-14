@@ -1,0 +1,26 @@
+{
+  "$comment": "Texto do quadro 2:15327 (pt-BR) e a chave que ele vira. A chave é o inglês que o i18n do app já usa; 'data' são valores de exemplo (código, contagem, nome de pessoa, inicial), que na tela real vêm dos dados.",
+  "data": [
+    "TUR-342",
+    "4",
+    "3",
+    "Pixel",
+    "/",
+    "P",
+    "Revisar a casca do Calendário com o design system"
+  ],
+  "keys": {
+    "Tarefas": "Tasks",
+    "Filtrar": "Filter",
+    "Nova": "New task",
+    "Em andamento": "In progress",
+    "Em revisão": "In review",
+    "Alta": "High",
+    "Início": "Home",
+    "Conversas": "Chats",
+    "Agenda": "Schedule",
+    "Mais": "More",
+    "Status": "Status",
+    "Responsável": "Assignee"
+  }
+}

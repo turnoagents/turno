@@ -1,0 +1,27 @@
+; Base profile for the native macOS command engine.
+;
+; Adapted from OpenAI Codex's codex-rs/sandboxing (Apache-2.0), with the file system policy
+; inverted for this product: the person's tools read the disk, writes are only the granted folder,
+; its cache and its temp, and the secrets listed in the dynamic part stay unreadable.
+;
+; The dynamic part appended by macos.rs adds the grant, cache, temp and the deny list.
+(version 1)
+(deny default)
+
+; Child processes inherit the profile.
+(allow process-exec)
+(allow process-fork)
+(allow signal (target same-sandbox))
+(allow process-info* (target same-sandbox))
+(allow file-map-executable)
+
+; Read the disk; the dynamic deny list is appended after this and wins for secrets.
+(allow file-read* file-test-existence file-read-metadata)
+
+; Writes are added per folder. This one is the null device every tool expects.
+(allow file-write-data (literal "/dev/null"))
+
+(allow sysctl-read)
+(allow system-socket)
+(allow ipc-posix-shm)
+(allow ipc-posix-sem)

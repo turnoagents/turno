@@ -1,0 +1,349 @@
+{
+  "_nota": "Lote 2 do catálogo de Conexões (12/11/2026). Mesmo formato do lote 1: texto-fonte em inglês, tradução em pt-BR.json, chave com -mcp, untested.",
+  "_categorias": {
+    "Operations and field service": "Operações e serviços de campo",
+    "Web search and data": "Busca e dados da web"
+  },
+  "smartlead": {
+    "titulo": "Smartlead",
+    "categoria": "Sales and CRM",
+    "resumo": "Manage cold email campaigns and replies.",
+    "resumo_pt": "Gerencie campanhas de e-mail frio e respostas."
+  },
+  "gojiberry": {
+    "titulo": "Gojiberry",
+    "categoria": "Sales and CRM",
+    "resumo": "Find prospects on LinkedIn and manage outreach.",
+    "resumo_pt": "Encontre prospects no LinkedIn e gerencie a prospecção."
+  },
+  "dealroom": {
+    "titulo": "Dealroom",
+    "categoria": "Sales and CRM",
+    "resumo": "Search companies, investors and funding data.",
+    "resumo_pt": "Pesquise empresas, investidores e dados de rodadas."
+  },
+  "harmonic": {
+    "titulo": "Harmonic",
+    "categoria": "Sales and CRM",
+    "resumo": "Search startups, companies and investors.",
+    "resumo_pt": "Pesquise startups, empresas e investidores."
+  },
+  "bird": {
+    "titulo": "Bird",
+    "categoria": "Sales and CRM",
+    "resumo": "Send messages and manage contacts across channels.",
+    "resumo_pt": "Envie mensagens e gerencie contatos em vários canais."
+  },
+  "dataforseo": {
+    "titulo": "DataForSEO",
+    "categoria": "Marketing and SEO",
+    "resumo": "Look up SEO data, keywords and search rankings.",
+    "resumo_pt": "Consulte dados de SEO, palavras-chave e posições em buscas."
+  },
+  "searchatlas": {
+    "titulo": "Search Atlas",
+    "categoria": "Marketing and SEO",
+    "resumo": "Analyze SEO, backlinks and competitors.",
+    "resumo_pt": "Analise SEO, backlinks e concorrentes."
+  },
+  "seranking": {
+    "titulo": "SE Ranking",
+    "categoria": "Marketing and SEO",
+    "resumo": "Track keyword rankings and SEO audits.",
+    "resumo_pt": "Acompanhe posições de palavras-chave e auditorias de SEO."
+  },
+  "windsor": {
+    "titulo": "Windsor.ai",
+    "categoria": "Marketing and SEO",
+    "resumo": "Pull marketing and sales data from your ad and sales tools.",
+    "resumo_pt": "Traga dados de marketing e vendas das suas ferramentas de anúncios e vendas."
+  },
+  "adspirer": {
+    "titulo": "Adspirer",
+    "categoria": "Marketing and SEO",
+    "resumo": "Look up and manage ad campaigns across platforms.",
+    "resumo_pt": "Consulte e gerencie campanhas de anúncios em várias plataformas."
+  },
+  "helium10": {
+    "titulo": "Helium 10",
+    "categoria": "Web search and data",
+    "resumo": "Research Amazon products, keywords and sellers.",
+    "resumo_pt": "Pesquise produtos, palavras-chave e vendedores da Amazon."
+  },
+  "vidiq": {
+    "titulo": "vidIQ",
+    "categoria": "Marketing and SEO",
+    "resumo": "Research YouTube keywords, channels and videos.",
+    "resumo_pt": "Pesquise palavras-chave, canais e vídeos do YouTube."
+  },
+  "mixpanel": {
+    "titulo": "Mixpanel",
+    "categoria": "Marketing and SEO",
+    "resumo": "Look up product analytics and funnels.",
+    "resumo_pt": "Consulte análises de produto e funis."
+  },
+  "amplitude": {
+    "titulo": "Amplitude",
+    "categoria": "Marketing and SEO",
+    "resumo": "Look up product analytics, funnels and retention.",
+    "resumo_pt": "Consulte análises de produto, funis e retenção."
+  },
+  "northbeam": {
+    "titulo": "Northbeam",
+    "categoria": "Marketing and SEO",
+    "resumo": "Look up marketing attribution and ad performance.",
+    "resumo_pt": "Consulte atribuição de marketing e desempenho de anúncios."
+  },
+  "profound": {
+    "titulo": "Profound",
+    "categoria": "Marketing and SEO",
+    "resumo": "Track how your brand appears in AI answers.",
+    "resumo_pt": "Acompanhe como sua marca aparece nas respostas de IA."
+  },
+  "scrapecreators": {
+    "titulo": "Scrape Creators",
+    "categoria": "Web search and data",
+    "resumo": "Pull public social media posts and profiles.",
+    "resumo_pt": "Traga publicações e perfis públicos de redes sociais."
+  },
+  "lark": {
+    "titulo": "Lark",
+    "categoria": "Documents and knowledge",
+    "resumo": "Access documents, messages and calendar in Lark.",
+    "resumo_pt": "Acesse documentos, mensagens e agenda no Lark."
+  },
+  "roam": {
+    "titulo": "Roam Research",
+    "categoria": "Documents and knowledge",
+    "resumo": "Search and edit your Roam Research notes.",
+    "resumo_pt": "Pesquise e edite suas notas no Roam Research."
+  },
+  "raindrop": {
+    "titulo": "Raindrop.io",
+    "categoria": "Documents and knowledge",
+    "resumo": "Manage saved bookmarks and collections.",
+    "resumo_pt": "Gerencie favoritos salvos e coleções."
+  },
+  "typeform": {
+    "titulo": "Typeform",
+    "categoria": "Marketing and SEO",
+    "resumo": "Look up forms, responses and results.",
+    "resumo_pt": "Consulte formulários, respostas e resultados."
+  },
+  "restream": {
+    "titulo": "Restream",
+    "categoria": "Marketing and SEO",
+    "resumo": "Manage live streams and their destinations.",
+    "resumo_pt": "Gerencie transmissões ao vivo e seus destinos."
+  },
+  "kajabi": {
+    "titulo": "Kajabi",
+    "categoria": "Marketing and SEO",
+    "resumo": "Manage courses, products and members.",
+    "resumo_pt": "Gerencie cursos, produtos e membros."
+  },
+  "whop": {
+    "titulo": "Whop",
+    "categoria": "Marketing and SEO",
+    "resumo": "Manage communities, products and memberships.",
+    "resumo_pt": "Gerencie comunidades, produtos e assinaturas."
+  },
+  "spacefast": {
+    "titulo": "Spacefast",
+    "categoria": "Development and hosting",
+    "resumo": "Manage WordPress sites and content.",
+    "resumo_pt": "Gerencie sites e conteúdo no WordPress."
+  },
+  "wpvibe": {
+    "titulo": "WPVibe",
+    "categoria": "Development and hosting",
+    "resumo": "Build and manage WordPress sites.",
+    "resumo_pt": "Crie e gerencie sites no WordPress."
+  },
+  "knowify": {
+    "titulo": "Knowify",
+    "categoria": "Operations and field service",
+    "resumo": "Manage contractor jobs, quotes and invoices.",
+    "resumo_pt": "Gerencie obras, orçamentos e faturas de empreiteiros."
+  },
+  "servicem8": {
+    "titulo": "ServiceM8",
+    "categoria": "Operations and field service",
+    "resumo": "Manage field jobs, quotes and invoices for trades.",
+    "resumo_pt": "Gerencie serviços, orçamentos e faturas para prestadores de serviço."
+  },
+  "extend": {
+    "titulo": "Extend",
+    "categoria": "Finance and payments",
+    "resumo": "Manage virtual cards and business spend.",
+    "resumo_pt": "Gerencie cartões virtuais e gastos da empresa."
+  },
+  "deepledger": {
+    "titulo": "DeepLedger",
+    "categoria": "Finance and payments",
+    "resumo": "Look up accounting records and reconciliations.",
+    "resumo_pt": "Consulte registros contábeis e conciliações."
+  },
+  "browserless": {
+    "titulo": "Browserless",
+    "categoria": "Automation",
+    "resumo": "Run and control headless browsers for automation.",
+    "resumo_pt": "Execute e controle navegadores para automação."
+  },
+  "apify": {
+    "titulo": "Apify",
+    "categoria": "Web search and data",
+    "resumo": "Run web scrapers and automation actors.",
+    "resumo_pt": "Execute raspadores e automações da web."
+  },
+  "tavily": {
+    "titulo": "Tavily",
+    "categoria": "Web search and data",
+    "resumo": "Search the web and extract page content.",
+    "resumo_pt": "Pesquise na web e extraia o conteúdo das páginas."
+  },
+  "you": {
+    "titulo": "You.com",
+    "categoria": "Web search and data",
+    "resumo": "Search the web and get cited answers.",
+    "resumo_pt": "Pesquise na web e receba respostas com fontes."
+  },
+  "higgsfield": {
+    "titulo": "Higgsfield",
+    "categoria": "Design and creative",
+    "resumo": "Create images and videos with AI.",
+    "resumo_pt": "Crie imagens e vídeos com IA."
+  },
+  "fal": {
+    "titulo": "fal",
+    "categoria": "Design and creative",
+    "resumo": "Generate images, video and audio with AI models.",
+    "resumo_pt": "Gere imagens, vídeos e áudio com modelos de IA."
+  },
+  "magnific": {
+    "titulo": "Magnific",
+    "categoria": "Design and creative",
+    "resumo": "Upscale and enhance images with AI.",
+    "resumo_pt": "Amplie e melhore imagens com IA."
+  },
+  "magicpatterns": {
+    "titulo": "Magic Patterns",
+    "categoria": "Design and creative",
+    "resumo": "Generate UI designs and components with AI.",
+    "resumo_pt": "Gere telas e componentes de interface com IA."
+  },
+  "mobbin": {
+    "titulo": "Mobbin",
+    "categoria": "Design and creative",
+    "resumo": "Search a library of app and web designs.",
+    "resumo_pt": "Pesquise uma biblioteca de telas de apps e sites."
+  },
+  "openart": {
+    "titulo": "OpenArt",
+    "categoria": "Design and creative",
+    "resumo": "Create images with AI models.",
+    "resumo_pt": "Crie imagens com modelos de IA."
+  },
+  "opusclip": {
+    "titulo": "OpusClip",
+    "categoria": "Design and creative",
+    "resumo": "Turn long videos into short clips.",
+    "resumo_pt": "Transforme vídeos longos em cortes curtos."
+  },
+  "picsart": {
+    "titulo": "Picsart",
+    "categoria": "Design and creative",
+    "resumo": "Edit images and create graphics.",
+    "resumo_pt": "Edite imagens e crie artes."
+  },
+  "riverside": {
+    "titulo": "Riverside",
+    "categoria": "Design and creative",
+    "resumo": "Record and edit remote podcasts and videos.",
+    "resumo_pt": "Grave e edite podcasts e vídeos remotos."
+  },
+  "videogen": {
+    "titulo": "VideoGen",
+    "categoria": "Design and creative",
+    "resumo": "Generate videos from text and images with AI.",
+    "resumo_pt": "Gere vídeos a partir de texto e imagens com IA."
+  },
+  "godaddy": {
+    "titulo": "GoDaddy",
+    "categoria": "Development and hosting",
+    "resumo": "Search domains and manage your GoDaddy account.",
+    "resumo_pt": "Pesquise domínios e gerencie sua conta GoDaddy."
+  },
+  "prisma": {
+    "titulo": "Prisma",
+    "categoria": "Development and hosting",
+    "resumo": "Manage Prisma Postgres databases and migrations.",
+    "resumo_pt": "Gerencie bancos Prisma Postgres e migrações."
+  },
+  "railway": {
+    "titulo": "Railway",
+    "categoria": "Development and hosting",
+    "resumo": "Manage apps and databases on Railway.",
+    "resumo_pt": "Gerencie apps e bancos de dados na Railway."
+  },
+  "digitalocean": {
+    "titulo": "DigitalOcean",
+    "categoria": "Development and hosting",
+    "resumo": "Manage cloud servers, databases and apps on DigitalOcean.",
+    "resumo_pt": "Gerencie servidores, bancos e apps na DigitalOcean."
+  },
+  "runpod": {
+    "titulo": "Runpod",
+    "categoria": "Development and hosting",
+    "resumo": "Manage GPU pods and serverless endpoints.",
+    "resumo_pt": "Gerencie pods de GPU e endpoints serverless."
+  },
+  "sanity": {
+    "titulo": "Sanity",
+    "categoria": "Development and hosting",
+    "resumo": "Query and manage content in Sanity.",
+    "resumo_pt": "Consulte e gerencie conteúdo no Sanity."
+  },
+  "datadog": {
+    "titulo": "Datadog",
+    "categoria": "Development and hosting",
+    "resumo": "Look up metrics, logs and incidents in Datadog.",
+    "resumo_pt": "Consulte métricas, logs e incidentes no Datadog."
+  },
+  "postman": {
+    "titulo": "Postman",
+    "categoria": "Development and hosting",
+    "resumo": "Work with Postman collections and APIs.",
+    "resumo_pt": "Trabalhe com coleções e APIs no Postman."
+  },
+  "betterstack": {
+    "titulo": "Better Stack",
+    "categoria": "Development and hosting",
+    "resumo": "Look up uptime checks and incidents.",
+    "resumo_pt": "Consulte monitoramentos de disponibilidade e incidentes."
+  },
+  "workos": {
+    "titulo": "WorkOS",
+    "categoria": "Development and hosting",
+    "resumo": "Manage organizations and single sign-on for apps.",
+    "resumo_pt": "Gerencie organizações e login único dos apps."
+  },
+  "clerk": {
+    "titulo": "Clerk",
+    "categoria": "Development and hosting",
+    "resumo": "Manage users and authentication in Clerk.",
+    "resumo_pt": "Gerencie usuários e autenticação no Clerk."
+  },
+  "convex": {
+    "titulo": "Convex",
+    "categoria": "Development and hosting",
+    "resumo": "Query and manage your Convex backend.",
+    "resumo_pt": "Consulte e gerencie seu backend na Convex."
+  },
+  "lovable": {
+    "titulo": "Lovable",
+    "categoria": "Development and hosting",
+    "resumo": "Build and edit apps with Lovable.",
+    "resumo_pt": "Crie e edite apps no Lovable."
+  }
+}

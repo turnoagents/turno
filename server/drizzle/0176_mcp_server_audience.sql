@@ -1,0 +1,2 @@
+ALTER TABLE "mcp_servers" ADD COLUMN "audience" text;--> statement-breakpoint
+ALTER TABLE "mcp_servers" ADD CONSTRAINT "mcp_servers_audience_check" CHECK ("mcp_servers"."audience" IS NULL OR "mcp_servers"."audience" IN ('owner', 'customer'));

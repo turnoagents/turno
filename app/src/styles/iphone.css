@@ -1,0 +1,720 @@
+/*
+ * THE IPHONE'S OWN MANNER, inside the installed web app — iOS 26, "Liquid Glass" (CEO, 15/11).
+ *
+ * Everything here is keyed on `[data-device="ios"][data-install="installed"]`, written once by
+ * `markDevice` before the first paint. Three reasons for CSS rather than a component:
+ *
+ *  - the system font, the tap highlight and the notch's padding have to be right on the first
+ *    frame, before React could mount and decide anything;
+ *  - `env(safe-area-inset-*)` is the device's own answer and cannot be wrong, while a JavaScript
+ *    guess at the notch's height is a number somebody typed;
+ *  - the desktop and Android builds must not pay for a rule that never applies to them, and a media
+ *    query that does not match costs nothing.
+ *
+ * WHAT "GLASS" IS HERE, AND WHAT IT IS NOT. Apple's Liquid Glass is a material the system draws: it
+ * blurs, tints, refracts what is behind it and lights its own edge. A web page can blur and tint
+ * (`backdrop-filter`), and can paint an edge and a sheen; it cannot refract. So the surfaces below
+ * are the CSS approximation: a translucent fill, `blur() saturate()`, a thin bright edge, a faint
+ * sheen at the top and a soft shadow. The native app gets the real material (see `notas.md`).
+ *
+ * References (Apple, iOS 26): Human Interface Guidelines › Materials, Tab bars, Navigation bars,
+ * Sheets, Typography, Accessibility › Reduce Transparency.
+ */
+
+:root[data-device="ios"][data-install="installed"] {
+  /* San Francisco, at the size iOS uses for body text, with the tracking iOS gives it. */
+  --phone-font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue",
+    sans-serif;
+
+  /* The device's own answer. A capture can override these two to show a notch. */
+  --phone-inset-top: env(safe-area-inset-top, 0px);
+  --phone-inset-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* The navigation bar: 56px of buttons under the status bar. */
+  --phone-bar-h: 56px;
+  --phone-top: calc(var(--phone-bar-h) + var(--phone-inset-top));
+
+  /*
+   * The floating tab bar: 64px capsule, 8px above the home indicator. `--phone-tab-clear` is how
+   * much the last row of a page needs so it can scroll clear of the capsule.
+   */
+  --phone-tab-h: 64px;
+  --phone-tab-lift: calc(max(var(--phone-inset-bottom), 8px) + 6px);
+  --phone-tab-clear: calc(var(--phone-tab-h) + var(--phone-tab-lift) + 16px);
+
+  /* Rounder corners everywhere: the app's `--radius` is 10px, iOS cards are around 20. */
+  --radius: 1.25rem;
+
+  /* ---- the material, light ---- */
+  --glass-fill: color-mix(in oklch, white 58%, transparent);
+  --glass-fill-strong: color-mix(in oklch, white 72%, transparent);
+  --glass-selected: color-mix(in oklch, black 8%, transparent);
+  --glass-edge: rgb(255 255 255 / 0.7);
+  --glass-rim: rgb(0 0 0 / 0.1);
+  --glass-sheen: rgb(255 255 255 / 0.55);
+  --glass-shadow: rgb(20 18 40 / 0.16);
+  --glass-ink: oklch(0.2 0.02 270);
+  --glass-ink-soft: oklch(0.38 0.02 270);
+  --glass-ink-active: oklch(0.38 0.17 277);
+  --glass-blur: blur(26px) saturate(180%);
+}
+
+/*
+ * INSIDE A CONVERSATION THE BAR IS GONE (#484). The page no longer needs room for the 64px capsule,
+ * only for the home indicator and one gap, so the message pill comes down to where the bar's bottom
+ * edge was. Written on the same root attributes as every other iPhone rule: a computer and a phone
+ * browser keep the reserve they had.
+ */
+:root[data-device="ios"][data-install="installed"][data-phone-tabs="off"] {
+  --phone-tab-clear: calc(var(--phone-inset-bottom) + 8px);
+}
+
+/*
+ * THE COMPOSER OWNS THE BOTTOM IN A CONVERSATION. With the tab bar gone the page's clear plus the
+ * composer column's own 16px added up to the ~58pt gap the CEO saw under the field. The clear is
+ * now the whole gap under the field, so the column drops its padding and the distance is exactly
+ * the safe area + 8.
+ */
+:root[data-device="ios"][data-install="installed"][data-phone-tabs="off"]
+[data-slot="composer-column"] {
+  padding-bottom: 0;
+}
+
+/*
+ * THE KEYBOARD'S VISIBLE VIEWPORT (#486). iOS keeps the layout viewport at its full height and
+ * slides the page up, so a shell sized by `100svh` leaves the composer far above the keyboard and
+ * the header off screen. While the keyboard is open the shell is pinned to what `visualViewport`
+ * reports, and the bottom clear forgets the home indicator: the visible viewport ends at the
+ * keyboard, so the field sits 8px above it.
+ */
+:root[data-device="ios"][data-install="installed"][data-phone-keyboard="open"] {
+  --phone-tab-clear: 8px;
+}
+
+:root[data-device="ios"][data-install="installed"][data-phone-keyboard="open"]
+  [data-app-frame] {
+  position: fixed;
+  top: var(--phone-vv-top, 0px);
+  right: 0;
+  left: 0;
+  height: var(--phone-vh, 100svh);
+}
+
+:root[data-device="ios"][data-install="installed"][data-phone-keyboard="open"]
+  [data-slot="composer-column"] {
+  padding-bottom: 0;
+}
+
+:root.dark[data-device="ios"][data-install="installed"] {
+  --glass-fill: color-mix(in oklch, oklch(0.24 0.03 297) 56%, transparent);
+  --glass-fill-strong: color-mix(
+    in oklch,
+    oklch(0.2 0.025 297) 78%,
+    transparent
+  );
+  --glass-selected: color-mix(in oklch, white 14%, transparent);
+  --glass-edge: rgb(255 255 255 / 0.2);
+  --glass-rim: rgb(0 0 0 / 0.5);
+  --glass-sheen: rgb(255 255 255 / 0.2);
+  --glass-shadow: rgb(0 0 0 / 0.55);
+  --glass-ink: oklch(0.97 0.005 286);
+  --glass-ink-soft: oklch(0.9 0.012 286);
+  --glass-ink-active: oklch(0.86 0.1 280);
+}
+
+/*
+ * #487: THE MESSAGE ROW'S GESTURE. A phone's long press must not open the callout, the magnifier or
+ * a text selection under the finger; the menu's "Select text" unlocks that one message until the
+ * next tap outside it. The row is hidden while the menu draws the message itself, so the bubble is
+ * not on screen twice.
+ */
+@media (pointer: coarse) {
+  /* The touch gesture is the installed iPhone's; a computer loses nothing it ever used. */
+  :root[data-device="ios"][data-install="installed"] [data-swipe-message] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  :root[data-device="ios"][data-install="installed"]
+    [data-swipe-message][data-selectable="true"] {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+:root[data-device="ios"][data-install="installed"]
+  [data-swipe-message][data-menu-open="true"] {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+/* A pull on a picture or a link is the message's, not the browser's drag. */
+:root[data-device="ios"][data-install="installed"] [data-swipe-message] img,
+:root[data-device="ios"][data-install="installed"] [data-swipe-message] a {
+  -webkit-user-drag: none;
+}
+/*
+ * THE MOVING BUBBLE OWNS THE LAYER, NOT THE ROW (#487). `will-change` used to sit on the full-width
+ * row while the transform was on its child; on a 300-message transcript that layer change cost a
+ * 147ms task under 4x CPU. The child that actually moves gets the hint, and only while it moves.
+ */
+:root[data-device="ios"][data-install="installed"]
+  [data-swipe-message][data-swiping="true"]
+  > div {
+  will-change: transform;
+}
+
+/* The system font, everywhere inside the shell. `font-family` on the root is inherited. */
+:root[data-device="ios"][data-install="installed"] body {
+  font-family: var(--phone-font);
+  -webkit-font-smoothing: antialiased;
+  /* Nothing flashes grey when a link or a button is tapped: iOS's own apps do not. */
+  -webkit-tap-highlight-color: transparent;
+  /* Text stays where it was put: iOS's rubber-band scrolling of the whole page is the browser's,
+     and inside the app the panes scroll, not the document. */
+  overscroll-behavior-y: none;
+}
+
+/* A tap is a tap: no 300ms delay, and no double-tap zoom inside the app's controls. */
+:root[data-device="ios"][data-install="installed"] a,
+:root[data-device="ios"][data-install="installed"] button,
+:root[data-device="ios"][data-install="installed"] [role="button"] {
+  touch-action: manipulation;
+}
+
+/*
+ * SF SYMBOLS' WEIGHT. The app's icons are Tabler at 2px; SF Symbols in a bar are drawn at about
+ * "regular", a lighter line with round caps. 1.6 is the nearest the same glyphs get.
+ */
+:root[data-device="ios"][data-install="installed"] svg.app-icon,
+:root[data-device="ios"][data-install="installed"] svg.tabler-icon {
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/*
+ * LARGE TITLES, iOS's own. A page's heading grows and sits closer to the content, the way Settings
+ * and Notes open. It scrolls up under the bar, and the bar's small title takes over (below).
+ */
+:root[data-device="ios"][data-install="installed"] [data-slot="page-title"] {
+  font-size: 34px;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  font-weight: 700;
+}
+
+:root[data-device="ios"][data-install="installed"] [data-slot="page-header"] {
+  padding-top: 4px;
+  padding-bottom: 6px;
+}
+
+/* ================= CONTROLS: CAPSULES ================= */
+
+/* Buttons are capsules; an icon button is a circle for the same reason. */
+:root[data-device="ios"][data-install="installed"] [data-slot="button"] {
+  border-radius: 999px;
+}
+
+/* Fields and the lines of a form are rounded to the same family as the cards. */
+:root[data-device="ios"][data-install="installed"] [data-slot="input"],
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="select-trigger"] {
+  border-radius: 14px;
+}
+
+/* The two surfaces rows and forms live on: continuous, generous corners. */
+:root[data-device="ios"][data-install="installed"] [data-slot="page-rows"],
+:root[data-device="ios"][data-install="installed"] [data-slot="page-card"] {
+  border-radius: 22px;
+}
+
+/* ================= THE PAGE UNDER THE GLASS ================= */
+
+/*
+ * HOW THE CONTENT GETS UNDER THE BAR AND THE CAPSULE. The frame's main area leaves room for both by
+ * default (so a page that does not know about glass is never covered). A page that scrolls — the
+ * configuration pages, whose scroller is `page-scroller`, and the transcript — pulls its scroller
+ * back over that room and pads its own content by the same amount: the scroller then reaches the
+ * glass's edges, content moves under it, and the first and last rows still come to rest clear.
+ */
+:root[data-device="ios"][data-install="installed"] [data-page] {
+  padding-top: var(--phone-top);
+  padding-bottom: var(--phone-tab-clear);
+}
+
+:root[data-device="ios"][data-install="installed"] [data-slot="page-scroller"],
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="message-scroller"] {
+  margin-top: calc(-1 * var(--phone-top));
+  margin-bottom: calc(-1 * var(--phone-tab-clear));
+}
+
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="page-scroller"]
+  > div {
+  padding-top: calc(var(--phone-top) + 8px);
+  padding-bottom: calc(var(--phone-tab-clear) + 16px);
+}
+
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="message-scroller-content"] {
+  /* The first message clears the solid bar, not touches it (#487); the last leaves the composer
+     a breath instead of the old tab-bar reserve. */
+  padding-top: calc(var(--phone-top) + 12px);
+  padding-bottom: 12px;
+}
+
+/* The default shell's panel: the same room, for the same reason. */
+:root[data-device="ios"][data-install="installed"] [data-slot="sidebar-inset"] {
+  padding-top: var(--phone-inset-top);
+  padding-bottom: var(--phone-tab-clear);
+}
+
+/* ================= THE NAVIGATION BAR ================= */
+
+/*
+ * iOS 26's bar is not a strip. It is floating controls over the content, with a "scroll edge" — a
+ * soft blur and a fade that appear where the content meets the status bar. The buttons are glass;
+ * the bar itself is only its edge effect, which is why the fill below is a gradient that ends in
+ * nothing and why it is masked, so the blur fades out instead of ending in a line.
+ */
+:root[data-device="ios"][data-install="installed"] [data-slot="phone-bar"] {
+  position: relative;
+  z-index: 25;
+  height: var(--phone-top);
+  margin-bottom: calc(-1 * var(--phone-top));
+  padding-top: var(--phone-inset-top);
+  /* Room for the menu capsule, then the trail. */
+  padding-left: 64px;
+  padding-right: 14px;
+  background: none;
+  border-bottom: 0;
+  pointer-events: none;
+}
+
+:root[data-device="ios"][data-install="installed"] [data-slot="phone-bar"] > * {
+  pointer-events: auto;
+}
+
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="phone-bar"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -14px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklch, var(--background) 86%, transparent) 0%,
+    color-mix(in oklch, var(--background) 54%, transparent) 62%,
+    transparent 100%
+  );
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+  /* At the top of a page there is nothing under the bar yet, so the edge is only half there. */
+  opacity: calc(0.45 + 0.55 * var(--phone-collapse, 0));
+}
+
+/*
+ * A CONVERSATION'S HEADER IS SOLID (#486). The glass edge was drawn as a gradient with a blur and
+ * a mask over the top of the transcript; on the iPhone it read as a smoky band, with the first rows
+ * ghosting through the status bar and behind the model and the menu. A conversation has a real
+ * header (who, which model, the panel), so it gets an opaque surface from the top of the screen and
+ * only a hairline once the transcript has moved under it. Every other page keeps the glass.
+ */
+:root[data-device="ios"][data-install="installed"]
+[data-slot="phone-bar"][data-phone-conversation="yes"],
+[data-slot="phone-bar"][data-phone-solid="yes"] {
+  background: var(--background);
+  border-bottom: 1px solid transparent;
+}
+
+:root[data-device="ios"][data-install="installed"][data-edge="scrolled"]
+  [data-slot="phone-bar"][data-phone-conversation="yes"],
+:root[data-device="ios"][data-install="installed"][data-edge="scrolled"]
+  [data-slot="phone-bar"][data-phone-solid="yes"] {
+  border-bottom-color: var(--border);
+}
+
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="phone-bar"][data-phone-conversation="yes"]::before,
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="phone-bar"][data-phone-solid="yes"]::before {
+  display: none;
+}
+
+/* The trail is the page's name in the bar: semibold, in the glass's own ink. */
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="phone-bar"]
+  [data-slot="page-trail"] {
+  font-weight: 600;
+  color: var(--glass-ink);
+}
+
+/*
+ * The trail names the page. On a first-level page the large title already does, so the trail waits
+ * until the large title has gone under the bar and then takes its place, as the small title does in
+ * every iOS app. On a sub-page the trail is the back control and is always there.
+ */
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="phone-bar"][data-phone-parent="no"]
+  [data-slot="page-trail"] {
+  /* Driven straight by the scroll: a transition would only make it lag a finger that already moved. */
+  opacity: var(--phone-collapse, 0);
+}
+
+/* A conversation always names who it is with: the bar is its header, at the top and scrolled. */
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="phone-bar"][data-phone-conversation="yes"]
+  [data-slot="page-trail"] {
+  opacity: 1;
+}
+
+/* The menu button: a glass circle, floating beside the bar, vertically centred in it. */
+:root[data-device="ios"][data-install="installed"] [data-slot="phone-menu"] {
+  top: calc(var(--phone-inset-top) + (var(--phone-bar-h) - 44px) / 2);
+  left: 12px;
+  z-index: 30;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--glass-ink);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-edge),
+    inset 0 1px 0 var(--glass-sheen),
+    0 0 0 0.5px var(--glass-rim),
+    0 6px 18px var(--glass-shadow);
+}
+
+/* The bar's other controls (the panel, the pause, the model) are capsules of the same glass. */
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="phone-bar"]
+  button {
+  border-radius: 999px;
+  color: var(--glass-ink);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-edge),
+    inset 0 1px 0 var(--glass-sheen),
+    0 0 0 0.5px var(--glass-rim),
+    0 4px 14px var(--glass-shadow);
+}
+
+/* The model under the name is text, not a glass button (#487 review v2). */
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="phone-bar"]
+  [data-slot="conversation-model"] {
+  height: 20px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* ================= THE FLOATING TAB BAR ================= */
+
+.phone-tabs {
+  display: none;
+}
+
+:root[data-device="ios"][data-install="installed"] .phone-tabs {
+  display: flex;
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  bottom: var(--phone-tab-lift);
+  z-index: 40;
+  height: var(--phone-tab-h);
+  padding: 5px;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 2px;
+  isolation: isolate;
+  border-radius: 999px;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  /* An edge that catches the light, a hairline of shade outside it, and the lift. */
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-edge),
+    inset 0 1.5px 0 var(--glass-sheen),
+    inset 0 -1px 0 var(--glass-rim),
+    0 0 0 0.5px var(--glass-rim),
+    0 12px 32px var(--glass-shadow);
+}
+
+/* The sheen: light falling on the top of the capsule. Decoration, so it never takes a tap. */
+:root[data-device="ios"][data-install="installed"] .phone-tabs::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--glass-sheen) 0%, transparent 46%);
+  opacity: 0.55;
+}
+
+.phone-tab {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 999px;
+  color: var(--glass-ink-soft, var(--muted-foreground));
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition:
+    color 200ms ease,
+    transform 150ms ease;
+}
+
+.phone-tab:active {
+  transform: scale(0.96);
+}
+
+/* The label only: the icon's wrapper must let the pending badge hang past the glyph. */
+.phone-tab > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-tab svg {
+  width: 25px;
+  height: 25px;
+}
+
+/* The current tab sits in its own, lighter capsule of glass, as in iOS 26. */
+:root[data-device="ios"][data-install="installed"] .phone-tab.is-current,
+:root[data-device="ios"][data-install="installed"] .phone-tab.is-indicator {
+  color: var(--glass-ink-active);
+}
+
+/*
+ * THE ONE CAPSULE (#492). It is drawn once and moves with `layoutId`, so the touch that moves to
+ * another tab already lights it before the route changes. The old `::before` appeared and vanished
+ * on each tab; this one is a single element the spring carries between them.
+ */
+.phone-tab-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-selected);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-edge),
+    inset 0 1px 0 var(--glass-sheen);
+}
+
+:root[data-device="ios"][data-install="installed"] .phone-tab.is-current svg,
+:root[data-device="ios"][data-install="installed"] .phone-tab.is-indicator svg {
+  stroke-width: 2;
+}
+
+/* ================= SHEETS, DIALOGS AND MENUS ================= */
+
+/* The scrim is lighter: the glass does the separating, the scrim only dims. */
+:root[data-device="ios"][data-install="installed"] [data-slot="sheet-overlay"],
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="dialog-overlay"] {
+  background: rgb(0 0 0 / 0.22);
+}
+
+/*
+ * A sheet floats in from the edge, never touching it: rounded on every corner, glass, with the
+ * content scrolling under it. The side drawer (the app's menu) and a bottom sheet are the same
+ * material; only the edge they come from differs.
+ */
+:root[data-device="ios"][data-install="installed"] [data-slot="sheet-content"] {
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: blur(34px) saturate(190%);
+  backdrop-filter: blur(34px) saturate(190%);
+  border: 0;
+  border-radius: 34px;
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-edge),
+    inset 0 1px 0 var(--glass-sheen),
+    0 0 0 0.5px var(--glass-rim),
+    0 24px 60px var(--glass-shadow);
+  overflow: hidden;
+}
+
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="sheet-content"][data-side="left"] {
+  top: calc(var(--phone-inset-top) + 8px);
+  bottom: calc(var(--phone-inset-bottom) + 8px);
+  left: 8px;
+  height: auto;
+}
+
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="sheet-content"][data-side="right"] {
+  top: calc(var(--phone-inset-top) + 8px);
+  bottom: calc(var(--phone-inset-bottom) + 8px);
+  right: 8px;
+  height: auto;
+}
+
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="sheet-content"][data-side="bottom"] {
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--phone-inset-bottom) + 8px);
+}
+
+/* A grabber, so a bottom sheet says it can be pulled. */
+:root[data-device="ios"][data-install="installed"]
+[data-slot="sheet-content"][data-side="bottom"]::before {
+  content: "";
+  align-self: center;
+  flex: 0 0 5px;
+  width: 36px;
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--glass-ink) 28%, transparent);
+}
+
+:root[data-device="ios"][data-install="installed"] [data-slot="dialog-content"],
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="popover-content"],
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="dropdown-menu-content"] {
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+  border: 0;
+  border-radius: 26px;
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-edge),
+    inset 0 1px 0 var(--glass-sheen),
+    0 0 0 0.5px var(--glass-rim),
+    0 18px 48px var(--glass-shadow);
+}
+
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="dropdown-menu-content"] {
+  border-radius: 20px;
+}
+
+:root[data-device="ios"][data-install="installed"]
+  [data-slot="dropdown-menu-item"] {
+  border-radius: 12px;
+  min-height: 44px;
+}
+
+/* ================= WHEN GLASS IS NOT WELCOME ================= */
+
+/*
+ * REDUCE TRANSPARENCY. Somebody who turns it on in Settings › Accessibility › Display & Text Size
+ * asked for solid surfaces, so every glass surface becomes the opaque colour it was tinted from, with
+ * no blur and no sheen, and keeps its edge so it still reads as a surface. A browser without
+ * `backdrop-filter` gets the same answer, because an unblurred translucent fill over text is worse
+ * than a plain one. Increased contrast gets a firmer edge on top of either.
+ */
+@media (prefers-reduced-transparency: reduce) {
+  /*
+   * Both selectors, because the dark theme sets the same variables on `:root.dark[...]`, which is
+   * one class more specific: without the second line the light theme went solid and the dark one
+   * kept its translucent fill with the text of the page showing through the tab bar.
+   */
+  :root[data-device="ios"][data-install="installed"],
+  :root.dark[data-device="ios"][data-install="installed"] {
+    --glass-fill: var(--card);
+    --glass-fill-strong: var(--card);
+    --glass-selected: color-mix(in oklch, var(--foreground) 10%, var(--card));
+    --glass-sheen: transparent;
+    --glass-blur: none;
+  }
+
+  :root[data-device="ios"][data-install="installed"]
+    [data-slot="phone-bar"]::before {
+    background: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+    opacity: calc(var(--phone-collapse, 0));
+    inset: 0;
+  }
+
+  :root[data-device="ios"][data-install="installed"] .phone-tabs::before {
+    display: none;
+  }
+
+  :root[data-device="ios"][data-install="installed"] .phone-tabs,
+  :root[data-device="ios"][data-install="installed"] [data-slot="phone-menu"],
+  :root[data-device="ios"][data-install="installed"]
+    [data-slot="phone-bar"]
+    button,
+  :root[data-device="ios"][data-install="installed"]
+    [data-slot="sheet-content"],
+  :root[data-device="ios"][data-install="installed"]
+    [data-slot="dialog-content"],
+  :root[data-device="ios"][data-install="installed"]
+    [data-slot="popover-content"],
+  :root[data-device="ios"][data-install="installed"]
+    [data-slot="dropdown-menu-content"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid var(--border);
+  }
+}
+
+@supports not (
+    (backdrop-filter: blur(1px)) or
+    (-webkit-backdrop-filter: blur(1px))
+  ) {
+  :root[data-device="ios"][data-install="installed"],
+  :root.dark[data-device="ios"][data-install="installed"] {
+    --glass-fill: var(--card);
+    --glass-fill-strong: var(--card);
+    --glass-selected: color-mix(in oklch, var(--foreground) 10%, var(--card));
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root[data-device="ios"][data-install="installed"] {
+    --glass-edge: color-mix(in oklch, var(--foreground) 55%, transparent);
+    --glass-rim: color-mix(in oklch, var(--foreground) 55%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-tab {
+    transition: none;
+  }
+}
+
+/* The menu circle is fixed; with the shell moved to the visible viewport it moves with it. */
+:root[data-device="ios"][data-install="installed"][data-phone-keyboard="open"]
+[data-slot="phone-menu"] {
+  top: calc(
+    var(--phone-vv-top, 0px) +
+    var(--phone-inset-top) +
+    (var(--phone-bar-h) - 44px) /
+    2
+  );
+}

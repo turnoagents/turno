@@ -1,0 +1,39 @@
+services:
+  turn-central:
+    build:
+      # O contexto é a raiz do repositório, para incluir shared/signaling-token.ts.
+      context: ..
+      dockerfile: central/Dockerfile
+    container_name: turno-turn-central
+    restart: unless-stopped
+    environment:
+      CENTRAL_TURN_PORT: "3200"
+      CENTRAL_TURN_DB: /data/turn-usage.sqlite
+      ACCOUNT_SIGNING_SECRET: ${ACCOUNT_SIGNING_SECRET:?set ACCOUNT_SIGNING_SECRET to the account server's BETTER_AUTH_SECRET}
+      CENTRAL_SIGNALING_ORIGIN: ${CENTRAL_SIGNALING_ORIGIN:?set CENTRAL_SIGNALING_ORIGIN to the app origin}
+      TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:?set TURN_SHARED_SECRET}
+      TURN_COLLECTOR_SECRET: ${TURN_COLLECTOR_SECRET:?set TURN_COLLECTOR_SECRET}
+      TURN_LOG_PATH: /var/log/turno/turn.log
+      CENTRAL_COMPUTERS_DB: /data/computers.sqlite
+    volumes:
+      - turno-central-data:/data
+      - turno-turn-logs:/var/log/turno:ro
+    networks:
+      - turno-central
+    # No published port: the signaling central reaches it on this network. For a manual test:
+    # docker compose exec turn-central bun test
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+volumes:
+  turno-central-data:
+  turno-turn-logs:
+    external: true
+    name: turno-turn-logs
+
+networks:
+  turno-central:
+    name: turno-central

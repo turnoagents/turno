@@ -1,0 +1,476 @@
+{
+  "_nota": "Lote 1 do catálogo de Conexões (12/11/2026). O texto-fonte é o inglês (vai para catalogue.ts); a tradução pt-BR vai para app/src/i18n/locales/pt-BR.json. A chave do catálogo é o slug mais o sufixo -mcp (evita colisão com linhas de corretor, como Composio e Arcade). 'doc' é o link da documentação do próprio fabricante que cita o endereço do MCP; obrigatório nos oito hosts com domínio diferente do site.",
+  "_categorias": {
+    "Sales and CRM": "Vendas e CRM",
+    "Email, calendar and meetings": "E-mail, agenda e reuniões",
+    "Documents and knowledge": "Documentos e conhecimento",
+    "Tasks and projects": "Tarefas e projetos",
+    "Finance and payments": "Financeiro e pagamentos",
+    "Marketing and SEO": "Marketing e SEO",
+    "Customer support": "Atendimento",
+    "HR and recruiting": "RH e recrutamento",
+    "Automation": "Automação",
+    "Design and creative": "Design e criação",
+    "Development and hosting": "Desenvolvimento e hospedagem"
+  },
+  "close": {
+    "titulo": "Close",
+    "categoria": "Sales and CRM",
+    "resumo": "Manage leads, contacts and sales opportunities.",
+    "resumo_pt": "Gerencie leads, contatos e oportunidades de venda."
+  },
+  "attio": {
+    "titulo": "Attio",
+    "categoria": "Sales and CRM",
+    "resumo": "Manage customer records and relationships in the CRM.",
+    "resumo_pt": "Gerencie registros de clientes e relacionamentos no CRM."
+  },
+  "folk": {
+    "titulo": "Folk",
+    "categoria": "Sales and CRM",
+    "resumo": "Organize contacts and relationships in the CRM.",
+    "resumo_pt": "Organize contatos e relacionamentos no CRM."
+  },
+  "affinity": {
+    "titulo": "Affinity",
+    "categoria": "Sales and CRM",
+    "resumo": "Access relationship and deal lists.",
+    "resumo_pt": "Acesse listas de relacionamento e negócios."
+  },
+  "highlevel": {
+    "titulo": "HighLevel",
+    "categoria": "Sales and CRM",
+    "resumo": "Manage contacts, pipelines and sales automations.",
+    "resumo_pt": "Gerencie contatos, funis e automações de vendas.",
+    "doc": "https://marketplace.gohighlevel.com/docs/other/mcp",
+    "doc_cita": "https://services.leadconnectorhq.com/mcp/anthropic/v2"
+  },
+  "instantly": {
+    "titulo": "Instantly",
+    "categoria": "Sales and CRM",
+    "resumo": "Manage cold email outreach campaigns.",
+    "resumo_pt": "Gerencie campanhas de prospecção por e-mail."
+  },
+  "lemlist": {
+    "titulo": "lemlist",
+    "categoria": "Sales and CRM",
+    "resumo": "Manage outreach campaigns and email sequences.",
+    "resumo_pt": "Gerencie campanhas e sequências de e-mail para prospecção."
+  },
+  "apollo": {
+    "titulo": "Apollo.io",
+    "categoria": "Sales and CRM",
+    "resumo": "Search contacts and companies and manage outreach.",
+    "resumo_pt": "Pesquise contatos e empresas e gerencie prospecção."
+  },
+  "amplemarket": {
+    "titulo": "Amplemarket",
+    "categoria": "Sales and CRM",
+    "resumo": "Search prospects and manage sales sequences.",
+    "resumo_pt": "Pesquise prospects e gerencie sequências de vendas."
+  },
+  "superhuman": {
+    "titulo": "Superhuman Mail",
+    "categoria": "Email, calendar and meetings",
+    "resumo": "Read and organize your email.",
+    "resumo_pt": "Leia e organize seus e-mails."
+  },
+  "fastmail": {
+    "titulo": "Fastmail",
+    "categoria": "Email, calendar and meetings",
+    "resumo": "Read and organize your email and calendar.",
+    "resumo_pt": "Leia e organize seu e-mail e sua agenda."
+  },
+  "calendly": {
+    "titulo": "Calendly",
+    "categoria": "Email, calendar and meetings",
+    "resumo": "Manage meeting types and bookings.",
+    "resumo_pt": "Gerencie tipos de reunião e agendamentos."
+  },
+  "fathom": {
+    "titulo": "Fathom",
+    "categoria": "Email, calendar and meetings",
+    "resumo": "Access meeting summaries and transcripts.",
+    "resumo_pt": "Acesse resumos e transcrições de reuniões."
+  },
+  "fireflies": {
+    "titulo": "Fireflies.ai",
+    "categoria": "Email, calendar and meetings",
+    "resumo": "Access meeting transcripts and summaries.",
+    "resumo_pt": "Acesse transcrições e resumos de reuniões."
+  },
+  "otter": {
+    "titulo": "Otter",
+    "categoria": "Email, calendar and meetings",
+    "resumo": "Access meeting transcripts and summaries.",
+    "resumo_pt": "Acesse transcrições e resumos de reuniões."
+  },
+  "granola": {
+    "titulo": "Granola",
+    "categoria": "Email, calendar and meetings",
+    "resumo": "Access notes and summaries of your meetings.",
+    "resumo_pt": "Acesse notas e resumos das suas reuniões."
+  },
+  "fellow": {
+    "titulo": "Fellow",
+    "categoria": "Email, calendar and meetings",
+    "resumo": "Access meeting notes, agendas and action items.",
+    "resumo_pt": "Acesse notas, pautas e ações de reuniões.",
+    "doc": "https://developers.fellow.ai/reference/mcp-server",
+    "doc_cita": "https://fellow.app/mcp"
+  },
+  "readai": {
+    "titulo": "Read AI",
+    "categoria": "Email, calendar and meetings",
+    "resumo": "Access meeting summaries and transcripts.",
+    "resumo_pt": "Acesse resumos e transcrições de reuniões."
+  },
+  "circleback": {
+    "titulo": "Circleback",
+    "categoria": "Email, calendar and meetings",
+    "resumo": "Access meeting notes and action items.",
+    "resumo_pt": "Acesse notas e ações de reuniões."
+  },
+  "craft": {
+    "titulo": "Craft",
+    "categoria": "Documents and knowledge",
+    "resumo": "Access documents and notes in Craft.",
+    "resumo_pt": "Acesse documentos e notas no Craft."
+  },
+  "gitbook": {
+    "titulo": "GitBook",
+    "categoria": "Documents and knowledge",
+    "resumo": "Access documentation and knowledge spaces.",
+    "resumo_pt": "Acesse documentação e espaços de conhecimento."
+  },
+  "dropbox": {
+    "titulo": "Dropbox",
+    "categoria": "Documents and knowledge",
+    "resumo": "Access and manage files in Dropbox.",
+    "resumo_pt": "Acesse e gerencie arquivos no Dropbox."
+  },
+  "evernote": {
+    "titulo": "Evernote",
+    "categoria": "Documents and knowledge",
+    "resumo": "Access notes and notebooks in Evernote.",
+    "resumo_pt": "Acesse notas e cadernos do Evernote."
+  },
+  "guru": {
+    "titulo": "Guru",
+    "categoria": "Documents and knowledge",
+    "resumo": "Search your team's knowledge base.",
+    "resumo_pt": "Pesquise a base de conhecimento da equipe."
+  },
+  "readwise": {
+    "titulo": "Readwise",
+    "categoria": "Documents and knowledge",
+    "resumo": "Access highlights from your reading and books.",
+    "resumo_pt": "Acesse destaques de leitura e livros."
+  },
+  "mem": {
+    "titulo": "Mem",
+    "categoria": "Documents and knowledge",
+    "resumo": "Access notes and memories with search.",
+    "resumo_pt": "Acesse notas e anotações com busca."
+  },
+  "clickup": {
+    "titulo": "ClickUp",
+    "categoria": "Tasks and projects",
+    "resumo": "Manage tasks, projects and docs.",
+    "resumo_pt": "Gerencie tarefas, projetos e documentos."
+  },
+  "todoist": {
+    "titulo": "Todoist",
+    "categoria": "Tasks and projects",
+    "resumo": "Manage tasks and to-do lists.",
+    "resumo_pt": "Gerencie tarefas e listas de afazeres.",
+    "doc": "https://developer.todoist.com/guides/",
+    "doc_cita": "https://ai.todoist.net/mcp"
+  },
+  "ticktick": {
+    "titulo": "TickTick",
+    "categoria": "Tasks and projects",
+    "resumo": "Manage tasks, habits and calendar.",
+    "resumo_pt": "Gerencie tarefas, hábitos e calendário."
+  },
+  "basecamp": {
+    "titulo": "Basecamp",
+    "categoria": "Tasks and projects",
+    "resumo": "Manage projects, messages and to-dos.",
+    "resumo_pt": "Gerencie projetos, mensagens e tarefas."
+  },
+  "dart": {
+    "titulo": "Dart",
+    "categoria": "Tasks and projects",
+    "resumo": "Manage tasks and projects with AI help.",
+    "resumo_pt": "Gerencie tarefas e projetos com apoio de IA."
+  },
+  "akiflow": {
+    "titulo": "Akiflow",
+    "categoria": "Tasks and projects",
+    "resumo": "Organize tasks and your calendar in one place.",
+    "resumo_pt": "Organize tarefas e agenda em um só lugar."
+  },
+  "sunsama": {
+    "titulo": "Sunsama",
+    "categoria": "Tasks and projects",
+    "resumo": "Plan your day with tasks and your calendar.",
+    "resumo_pt": "Planeje o dia com tarefas e agenda."
+  },
+  "trello": {
+    "titulo": "Trello",
+    "categoria": "Tasks and projects",
+    "resumo": "Manage boards, lists and cards.",
+    "resumo_pt": "Gerencie quadros, listas e cartões."
+  },
+  "atlassian": {
+    "titulo": "Atlassian (Jira e Confluence)",
+    "categoria": "Tasks and projects",
+    "resumo": "Access Jira issues and Confluence pages.",
+    "resumo_pt": "Acesse tarefas no Jira e páginas no Confluence."
+  },
+  "stripe": {
+    "titulo": "Stripe",
+    "categoria": "Finance and payments",
+    "resumo": "Look up customers, charges and subscriptions.",
+    "resumo_pt": "Consulte clientes, cobranças e assinaturas."
+  },
+  "square": {
+    "titulo": "Square",
+    "categoria": "Finance and payments",
+    "resumo": "Look up sales, payments and customers.",
+    "resumo_pt": "Consulte vendas, pagamentos e clientes."
+  },
+  "qonto": {
+    "titulo": "Qonto",
+    "categoria": "Finance and payments",
+    "resumo": "Look up company accounts and transactions.",
+    "resumo_pt": "Consulte contas e transações de empresas."
+  },
+  "ramp": {
+    "titulo": "Ramp",
+    "categoria": "Finance and payments",
+    "resumo": "Manage cards, expenses and reimbursements.",
+    "resumo_pt": "Gerencie cartões, despesas e reembolsos."
+  },
+  "brex": {
+    "titulo": "Brex",
+    "categoria": "Finance and payments",
+    "resumo": "Manage cards, expenses and business payments.",
+    "resumo_pt": "Gerencie cartões, despesas e pagamentos empresariais."
+  },
+  "mercury": {
+    "titulo": "Mercury",
+    "categoria": "Finance and payments",
+    "resumo": "Look up bank accounts and transactions.",
+    "resumo_pt": "Consulte contas bancárias e transações."
+  },
+  "airwallex": {
+    "titulo": "Airwallex",
+    "categoria": "Finance and payments",
+    "resumo": "Manage payments and accounts in several currencies.",
+    "resumo_pt": "Gerencie pagamentos e contas em várias moedas."
+  },
+  "ynab": {
+    "titulo": "YNAB",
+    "categoria": "Finance and payments",
+    "resumo": "Look up budgets and financial transactions.",
+    "resumo_pt": "Consulte orçamentos e transações financeiras."
+  },
+  "klaviyo": {
+    "titulo": "Klaviyo",
+    "categoria": "Marketing and SEO",
+    "resumo": "Manage lists, segments and email and SMS campaigns.",
+    "resumo_pt": "Gerencie listas, segmentos e campanhas de e-mail e SMS."
+  },
+  "mailerlite": {
+    "titulo": "MailerLite",
+    "categoria": "Marketing and SEO",
+    "resumo": "Manage subscribers, campaigns and automations.",
+    "resumo_pt": "Gerencie assinantes, campanhas e automações."
+  },
+  "customerio": {
+    "titulo": "Customer.io",
+    "categoria": "Marketing and SEO",
+    "resumo": "Manage messages and automations for customers.",
+    "resumo_pt": "Gerencie mensagens e automações para clientes."
+  },
+  "omnisend": {
+    "titulo": "Omnisend",
+    "categoria": "Marketing and SEO",
+    "resumo": "Manage campaigns and automations for online stores.",
+    "resumo_pt": "Gerencie campanhas e automações de loja virtual."
+  },
+  "beehiiv": {
+    "titulo": "beehiiv",
+    "categoria": "Marketing and SEO",
+    "resumo": "Manage newsletters, subscribers and publications.",
+    "resumo_pt": "Gerencie newsletters, assinantes e publicações."
+  },
+  "kit": {
+    "titulo": "Kit",
+    "categoria": "Marketing and SEO",
+    "resumo": "Manage subscribers, sequences and campaigns.",
+    "resumo_pt": "Gerencie assinantes, sequências e campanhas."
+  },
+  "buffer": {
+    "titulo": "Buffer",
+    "categoria": "Marketing and SEO",
+    "resumo": "Schedule and manage social media posts.",
+    "resumo_pt": "Agende e gerencie publicações em redes sociais."
+  },
+  "metricool": {
+    "titulo": "Metricool",
+    "categoria": "Marketing and SEO",
+    "resumo": "Access social media metrics and schedule.",
+    "resumo_pt": "Acesse métricas e agenda de redes sociais."
+  },
+  "semrush": {
+    "titulo": "Semrush",
+    "categoria": "Marketing and SEO",
+    "resumo": "Look up SEO, keywords and competitors.",
+    "resumo_pt": "Consulte SEO, palavras-chave e concorrentes."
+  },
+  "typefully": {
+    "titulo": "Typefully",
+    "categoria": "Marketing and SEO",
+    "resumo": "Write and schedule posts on X and LinkedIn.",
+    "resumo_pt": "Escreva e agende publicações no X e no LinkedIn."
+  },
+  "meta-ads": {
+    "titulo": "Meta Ads",
+    "categoria": "Marketing and SEO",
+    "resumo": "Look up and manage Meta ad campaigns.",
+    "resumo_pt": "Consulte e gerencie campanhas de anúncios da Meta."
+  },
+  "intercom": {
+    "titulo": "Intercom",
+    "categoria": "Customer support",
+    "resumo": "Look up conversations, contacts and support.",
+    "resumo_pt": "Consulte conversas, contatos e atendimento."
+  },
+  "helpscout": {
+    "titulo": "Help Scout",
+    "categoria": "Customer support",
+    "resumo": "Look up support conversations and help articles.",
+    "resumo_pt": "Consulte conversas e artigos de suporte.",
+    "doc": "https://docs.helpscout.com/article/1779-connect-your-ai-agent-with-help-scout-to-search-conversations-and-pull-reports",
+    "doc_cita": "https://mcp.helpscout.net/mcp"
+  },
+  "pylon": {
+    "titulo": "Pylon",
+    "categoria": "Customer support",
+    "resumo": "Manage support tickets and customers.",
+    "resumo_pt": "Gerencie tickets e clientes de suporte."
+  },
+  "quo": {
+    "titulo": "Quo",
+    "categoria": "Customer support",
+    "resumo": "Manage calls and business messages.",
+    "resumo_pt": "Gerencie ligações e mensagens comerciais."
+  },
+  "greenhouse": {
+    "titulo": "Greenhouse",
+    "categoria": "HR and recruiting",
+    "resumo": "Manage job postings, candidates and interviews.",
+    "resumo_pt": "Gerencie vagas, candidatos e entrevistas.",
+    "doc": "https://support.greenhouse.io/hc/en-us/articles/52096319906971",
+    "doc_cita": "https://mcp.greenhouse.io/mcp"
+  },
+  "zapier": {
+    "titulo": "Zapier",
+    "categoria": "Automation",
+    "resumo": "Run automations across your apps.",
+    "resumo_pt": "Rode automações entre seus aplicativos."
+  },
+  "ifttt": {
+    "titulo": "IFTTT",
+    "categoria": "Automation",
+    "resumo": "Trigger automations across apps and devices.",
+    "resumo_pt": "Dispare automações entre aplicativos e dispositivos."
+  },
+  "mural": {
+    "titulo": "Mural",
+    "categoria": "Design and creative",
+    "resumo": "Access collaborative boards and notes.",
+    "resumo_pt": "Acesse quadros colaborativos e notas."
+  },
+  "webflow": {
+    "titulo": "Webflow",
+    "categoria": "Design and creative",
+    "resumo": "Manage sites and content in Webflow.",
+    "resumo_pt": "Gerencie sites e conteúdo no Webflow."
+  },
+  "wix": {
+    "titulo": "Wix",
+    "categoria": "Design and creative",
+    "resumo": "Manage sites and stores on Wix.",
+    "resumo_pt": "Gerencie sites e lojas no Wix."
+  },
+  "excalidraw": {
+    "titulo": "Excalidraw",
+    "categoria": "Design and creative",
+    "resumo": "Create diagrams and sketches.",
+    "resumo_pt": "Crie diagramas e esboços."
+  },
+  "cloudinary": {
+    "titulo": "Cloudinary",
+    "categoria": "Design and creative",
+    "resumo": "Manage images and videos in the cloud.",
+    "resumo_pt": "Gerencie imagens e vídeos na nuvem."
+  },
+  "invideo": {
+    "titulo": "InVideo",
+    "categoria": "Design and creative",
+    "resumo": "Create and edit videos with AI help.",
+    "resumo_pt": "Crie e edite vídeos com apoio de IA."
+  },
+  "hostinger": {
+    "titulo": "Hostinger",
+    "categoria": "Development and hosting",
+    "resumo": "Manage hosting and domains.",
+    "resumo_pt": "Gerencie hospedagem e domínios."
+  },
+  "wordpress": {
+    "titulo": "WordPress.com",
+    "categoria": "Development and hosting",
+    "resumo": "Manage sites on WordPress.com.",
+    "resumo_pt": "Gerencie sites no WordPress.com."
+  },
+  "vercel": {
+    "titulo": "Vercel",
+    "categoria": "Development and hosting",
+    "resumo": "Manage projects and releases on Vercel.",
+    "resumo_pt": "Gerencie projetos e publicações na Vercel."
+  },
+  "cloudflare": {
+    "titulo": "Cloudflare",
+    "categoria": "Development and hosting",
+    "resumo": "Manage sites, DNS and security on Cloudflare.",
+    "resumo_pt": "Gerencie sites, DNS e segurança na Cloudflare."
+  },
+  "netlify": {
+    "titulo": "Netlify",
+    "categoria": "Development and hosting",
+    "resumo": "Manage sites and releases on Netlify.",
+    "resumo_pt": "Gerencie sites e publicações na Netlify.",
+    "doc": "https://docs.netlify.com/welcome/build-with-ai/netlify-mcp-server/",
+    "doc_cita": "https://mcp.netlify.com/mcp"
+  },
+  "sentry": {
+    "titulo": "Sentry",
+    "categoria": "Development and hosting",
+    "resumo": "Look up errors and problems in your applications.",
+    "resumo_pt": "Consulte erros e problemas das aplicações.",
+    "doc": "https://mcp.sentry.dev/",
+    "doc_cita": "https://mcp.sentry.dev/mcp"
+  },
+  "neon": {
+    "titulo": "Neon",
+    "categoria": "Development and hosting",
+    "resumo": "Manage Postgres databases on Neon.",
+    "resumo_pt": "Gerencie bancos Postgres na Neon.",
+    "doc": "https://neon.com/docs/ai/neon-mcp-server",
+    "doc_cita": "https://mcp.neon.tech/mcp"
+  }
+}

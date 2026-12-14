@@ -1,0 +1,1 @@
+ALTER TABLE "routines" ADD COLUMN "dedicated_channel" boolean DEFAULT false NOT NULL;

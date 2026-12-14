@@ -1,0 +1,654 @@
+/**
+ * What the window can honestly say about each part of the local setup.
+ *
+ * Four rows, one per independent fact: the container runtime, Intelligence, OpenBot's connection
+ * to it, and the AI provider key. Every sentence here is static. Nothing from the CLI is shown,
+ * because the native boundary passes on only enumerated categories.
+ *
+ * Unknown is never shown as ready. The Intelligence row is ready only when the CLI itself reports
+ * readiness "ready" and licence "valid"; a CLI that reports neither leaves it unknown.
+ */
+
+import engineMemory from "../../shared/engine-memory.json";
+import {
+  type ChatGateInput,
+  chatGate,
+  type LocalFailure,
+  type LocalLicence,
+  type LocalReason,
+  licenceExpiresSoon,
+  onInstalledRelease,
+  type PodmanPlan,
+  type Shortfall,
+} from "./localEvalCli";
+
+/**
+ * A back end ready on the release it has, with an update it did not finish: what it runs, what did
+ * not finish, and that the next Start tries again. Only what the CLI recorded: a download that did
+ * not finish is said as one, and no cause is guessed.
+ */
+export function onInstalledReleaseSaid({
+  update,
+}: NonNullable<ReturnType<typeof onInstalledRelease>>): string {
+  // The releases are in the log (`log_update_due`): a person reads what happened and what's next.
+  const unfinished = update.stoppedDownloading
+    ? "The Turno update didn't finish downloading"
+    : "The Turno update didn't finish";
+  return `${unfinished}, so Turno is running the version it had. It tries again the next time it starts.`;
+}
+
+export type ReadinessState = "ready" | "blocked" | "unknown";
+export type ReadinessAction =
+  | "retry"
+  | "start-intelligence"
+  | "restart-intelligence"
+  | "restart-openbot"
+  | "sign-in"
+  | "repair";
+
+export type ReadinessRow = {
+  state: ReadinessState;
+  said: string;
+  action?: ReadinessAction;
+};
+
+export type ReadinessInput = {
+  /** The container engine, Docker or Podman, as probed by the window. */
+  runtime: "running" | "not-running" | "unknown";
+  /** The latest status call: a report, a failure category, or nothing yet. */
+  intelligence: ChatGateInput["intelligence"];
+  openBot: ChatGateInput["openBot"];
+  provider: ChatGateInput["provider"];
+  /** The clock the licence expiry warning is measured against. */
+  now?: number;
+};
+
+export type Readiness = {
+  runtime: ReadinessRow;
+  intelligence: ReadinessRow;
+  openBot: ReadinessRow;
+  provider: ReadinessRow;
+};
+
+function blocked(said: string, action?: ReadinessAction): ReadinessRow {
+  return action
+    ? { state: "blocked", said, action }
+    : { state: "blocked", said };
+}
+
+/*
+ * In the person's words: what happened, then what to do. The back end, its CLI, Podman's machine
+ * and k3s are the log's business, and the logs a person can copy from the same card. A product is
+ * named only where the person has to act in it: Docker Desktop's settings, a Podman command.
+ */
+const unavailableHere =
+  "This version of Turno can't run on this computer. Check for an update to Turno.";
+const contract =
+  "Turno got an answer it couldn't read. Retry. If it happens again, copy the logs below.";
+const couldNotStart = blocked("Turno couldn't start.", "restart-intelligence");
+const busy = blocked(
+  "Turno is still busy with another step. Wait a moment, then Retry.",
+  "retry",
+);
+// The three ways a back end command ends with no answer OpenBot can act on, each said apart, so
+// the card is never only "could not start". The CLI's own words go to OpenBot's log, not here.
+const failedPartway = blocked(
+  "Setup stopped partway through with an error. Retry. If it stops again, copy the logs below.",
+  "restart-intelligence",
+);
+const couldNotRun = blocked(
+  "Turno couldn't run part of its own software. Retry.",
+  "restart-intelligence",
+);
+const quitUnexplained = blocked(
+  "Part of Turno stopped without saying why. Retry. If it stops again, copy the logs below.",
+  "restart-intelligence",
+);
+
+type Resource = "cpu" | "memory" | "disk";
+
+function listed(words: string[]): string {
+  return words.length < 2
+    ? (words[0] ?? "")
+    : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+}
+
+const resourceName: Record<Resource, string> = {
+  cpu: "CPUs",
+  memory: "memory",
+  disk: "disk space",
+};
+const limitName: Record<Resource, string> = {
+  cpu: "CPU",
+  memory: "memory",
+  disk: "disk",
+};
+// What `podman machine set` raises each to, for the minimum below.
+const podmanFlag: Record<Resource, string> = {
+  cpu: "--cpus 6",
+  memory: "--memory 8192",
+  disk: "--disk-size 160",
+};
+
+/**
+ * Which resource is short and where to raise it. `needs` is what OpenBot needs of each: free, at
+ * Start, as the CLI measures it, or in total, before it. Disk alone is "out of disk space".
+ */
+function shortfallSaid(
+  shortfall: Shortfall,
+  needs: Record<Resource, string>,
+  then: string,
+  /** The one number that is not the same for both checks; see `needed`. */
+  memoryNeeded?: string,
+): string {
+  // Docker Desktop is where the person raises Docker's limits, so it is named. OpenBot's own Podman
+  // machine is OpenBot to them, except in the command that raises its limits.
+  const engine = shortfall.podman ? "Turno" : "Docker Desktop";
+  // "OpenBot has 2 free CPUs. It needs 4." rather than naming OpenBot twice.
+  const needsWho = shortfall.podman ? "It needs" : "Turno needs";
+  const short = (["cpu", "memory", "disk"] as const).filter(
+    (resource) => shortfall[resource],
+  );
+  // Space was freed, and k3s still says the disk is low for a few minutes after.
+  if (shortfall.recovering && short.length === 0) {
+    return `Turno is recovering from low disk space. Wait a few minutes, then ${then}.`;
+  }
+  if (short.length === 0) {
+    const fix = shortfall.podman
+      ? "Stop your Podman machine, raise them with podman machine set, start it again"
+      : "Raise them in Docker Desktop > Settings > Resources";
+    return `${shortfall.podman ? "This computer doesn't give Turno" : "Docker Desktop doesn't give Turno"} enough CPUs, memory or disk space. ${fix}, then ${then}.`;
+  }
+  const fix = shortfall.podman
+    ? podmanFix(short, shortfall)
+    : `Raise the ${short.length === 1 ? `${limitName[short[0]]} limit` : "limits"} in Docker Desktop > Settings > Resources${shortfall.disk ? ", or free space in Docker" : ""}`;
+  // OpenBot's own check after a start that failed: k3s itself is short of disk.
+  if (shortfall.nearlyFull && short.length === 1) {
+    const free = shortfall.diskGb
+      ? ` ${shortfall.podman ? "It" : engine} has ${shortfall.diskGb} GB free${shortfall.diskSizeGb ? ` of ${shortfall.diskSizeGb} GB` : ""}.`
+      : "";
+    const needs40 =
+      shortfall.diskGb && Number(shortfall.diskGb) < 40
+        ? ` ${needsWho} ${needed.disk}.`
+        : "";
+    return `Turno is nearly out of disk space.${free}${needs40} ${fix}, then ${then}.`;
+  }
+  // The CLI's own numbers, when its error gave one for every resource that is short.
+  const measured: Record<Resource, string | undefined> = {
+    // The CLI counts every CPU the engine has (its `NCPU`), not the ones left free.
+    cpu: shortfall.cpus && `${shortfall.cpus} CPUs`,
+    memory: shortfall.memoryGb && `${shortfall.memoryGb} GB of free memory`,
+    disk: shortfall.diskGb && `${shortfall.diskGb} GB of free disk space`,
+  };
+  const has = short.map((resource) => measured[resource]);
+  // After "OpenBot is nearly out of disk space.", OpenBot's own machine is "it".
+  const who = shortfall.podman && shortfall.nearlyFull ? "It" : engine;
+  // "4.8 GB" for the engine check, "4 GB" for the CLI's own check at Start.
+  const neededOne = (resource: Resource) =>
+    resource === "memory" && memoryNeeded ? memoryNeeded : needed[resource];
+  const neededMany = (resource: Resource) =>
+    resource === "memory" && memoryNeeded
+      ? `${memoryNeeded} of free memory`
+      : neededFully[resource];
+  const said = has.every((said) => said !== undefined)
+    ? `${who} has ${listed(has as string[])}. ${needsWho} ${
+        short.length === 1 ? neededOne(short[0]) : listed(short.map(neededMany))
+      }.`
+    : short.length === 1 && short[0] === "disk"
+      ? `${engine} is out of disk space. ${needsWho} ${needs.disk}.`
+      : `${engine} doesn't have enough ${listed(short.map((resource) => resourceName[resource]))}. ${needsWho} ${listed(short.map((resource) => needs[resource]))}.`;
+  const full = shortfall.nearlyFull
+    ? "Turno is nearly out of disk space. "
+    : "";
+  return `${full}${said} ${fix}, then ${then}.`;
+}
+
+/**
+ * Where Podman raises what is short. On Windows its machine runs in WSL, where `podman machine set`
+ * refuses to change its disk ("changing disk size not supported for WSL machines"), and the disk
+ * is a sparse virtual disk on `drive`, so space is freed on that drive instead.
+ */
+function podmanFix(short: Resource[], shortfall: Shortfall): string {
+  const raised = short.filter(
+    (resource) => !(shortfall.wsl && resource === "disk"),
+  );
+  const set =
+    raised.length > 0 &&
+    `Stop your Podman machine, run podman machine set ${raised.map((resource) => podmanFlag[resource]).join(" ")}, start it again`;
+  const freed =
+    shortfall.wsl &&
+    short.includes("disk") &&
+    `free up space on ${shortfall.drive ? `drive ${shortfall.drive}` : "the drive Turno is installed on"}`;
+  if (set && freed) return `${set}, and ${freed}`;
+  if (freed) return freed.charAt(0).toUpperCase() + freed.slice(1);
+  return set || "";
+}
+
+/*
+ * ONE RULE, TWO LANGUAGES. The numbers come from `shared/engine-memory.json`, the same file the Rust
+ * side reads with `include_str!` in `desktop/src-tauri/src/local_eval.rs`. The desktop package is not
+ * a workspace of the monorepo, so it reads the JSON itself rather than importing the loader beside
+ * it; `shared/engine-memory.test.ts` and the Rust test both pin the arithmetic.
+ */
+type EngineMemorySpec = {
+  cli_free_mib: number;
+  cli_free_cpus: number;
+  cli_free_disk_gib: number;
+  blocking_memory_mib: number;
+  recommended_memory_mib: number;
+  minimum_cpus: number;
+  minimum_disk_gib: number;
+};
+
+const ENGINE_MEMORY: EngineMemorySpec = engineMemory;
+
+// One decimal, as the CLI's own messages say it, from the shared rule in MiB.
+function gibText(mib: number): string {
+  const gib = mib / 1024;
+  return Number.isInteger(gib) ? `${gib}` : gib.toFixed(1);
+}
+
+/** The engine memory the app recommends (`shared/engine-memory.json`), for the Status advice row. */
+export const RECOMMENDED_ENGINE_MEMORY_MIB =
+  ENGINE_MEMORY.recommended_memory_mib;
+
+// The CLI's own figures, from `shared/engine-memory.json`: "Docker has 0 GB of free disk. Turno
+// needs 40 GB." These are what its check at Start asks for, measured FREE with the stack up.
+const cliFreeGb = gibText(ENGINE_MEMORY.cli_free_mib);
+// The disk figure is already whole GiB in the file, not MiB like the memory ones.
+const cliFreeDiskGb = `${ENGINE_MEMORY.cli_free_disk_gib}`;
+// And the engine total that leaves the CLI those figures with Turno's own stack running. Different
+// numbers on purpose: the CLI's is free, this one is a total, and the old screen used the first as
+// if it were the second — which is the defect `shared/engine-memory.json` now prevents.
+// The bar Start refuses below (the CLI's free figure plus the running stack), and the figure the
+// app recommends for comfort.
+const recommendedEngineMemoryGb = gibText(ENGINE_MEMORY.recommended_memory_mib);
+const engineDiskGb = `${ENGINE_MEMORY.minimum_disk_gib}`;
+
+const needed: Record<Resource, string> = {
+  cpu: `${ENGINE_MEMORY.cli_free_cpus}`,
+  memory: `${cliFreeGb} GB`,
+  disk: `${cliFreeDiskGb} GB`,
+};
+const neededFully: Record<Resource, string> = {
+  cpu: `${ENGINE_MEMORY.cli_free_cpus} CPUs`,
+  memory: `${cliFreeGb} GB of free memory`,
+  disk: `${cliFreeDiskGb} GB of free disk space`,
+};
+
+/**
+ * The CLI's resource check at Start: 4 CPUs in all, and 4 GB of free memory and 40 GB of free disk
+ * with OpenBot's own containers running.
+ */
+export function resourcesShortSaid(shortfall: Shortfall): string {
+  return shortfallSaid(
+    shortfall,
+    {
+      cpu: `${ENGINE_MEMORY.cli_free_cpus} CPUs`,
+      memory: `${cliFreeGb} GB of free memory`,
+      disk: `${cliFreeDiskGb} GB free`,
+    },
+    "Retry",
+  );
+}
+
+/** MiB as the GB a person reads: 6144 is "6", 3277 is "3.2". */
+function gb(mib: number): string {
+  const tenths = Math.floor((mib / 1024) * 10) / 10;
+  return tenths.toFixed(1).replace(/\.0$/, "");
+}
+
+/**
+ * What happened, when setup found the person's Podman machine too small and Turno knows its size
+ * (`podmanMachinePlan`): its own size, beside what Turno needs. What to do is the fix card's
+ * (`PodmanTooSmall`), so it is not said here. CPUs are the machine's in all, as the CLI counts them;
+ * memory is what is free in it.
+ */
+export function podmanTooSmallSaid(
+  shortfall: Shortfall,
+  plan: PodmanPlan,
+): string {
+  const has = "Your Podman machine has";
+  if (shortfall.disk) {
+    const short = (["cpu", "memory", "disk"] as const).filter(
+      (resource) => shortfall[resource],
+    );
+    return `Your Podman machine doesn't have enough ${listed(short.map((resource) => resourceName[resource]))} for Turno.`;
+  }
+  if (shortfall.cpu && shortfall.memory) {
+    return shortfall.memoryGb
+      ? `${has} ${plan.cpus} CPUs and ${shortfall.memoryGb} GB of free memory. Turno needs 4 CPUs and 4 GB of free memory.`
+      : `${has} ${plan.cpus} CPUs and ${gb(plan.memoryMib)} GB of memory. Turno needs 4 CPUs and 4 GB of free memory.`;
+  }
+  if (shortfall.cpu) return `${has} ${plan.cpus} CPUs. Turno needs 4.`;
+  return shortfall.memoryGb
+    ? `${has} ${gb(plan.memoryMib)} GB of memory, and ${shortfall.memoryGb} GB of it is free. Turno needs 4 GB free.`
+    : `${has} ${gb(plan.memoryMib)} GB of memory. Turno needs 4 GB free.`;
+}
+
+/** What Turno gives the machine, in words: "6 CPUs and 8 GB of memory". */
+export function podmanRaisedSaid(plan: PodmanPlan): string {
+  const raised = [
+    plan.toCpus > plan.cpus && `${plan.toCpus} CPUs`,
+    plan.toMemoryMib > plan.memoryMib && `${gb(plan.toMemoryMib)} GB of memory`,
+  ].filter((said): said is string => Boolean(said));
+  return listed(raised);
+}
+
+/**
+ * The three commands that make the machine bigger by hand, for when Turno can't: stop it, set
+ * what is short, start it. Named by the machine, since `podman machine set` without a name changes
+ * `podman-machine-default`, which may not be the one Turno uses.
+ */
+export function podmanResizeCommands(
+  shortfall: Shortfall,
+  plan: PodmanPlan,
+): { stop: string; set: string; start: string } {
+  const flags = [
+    plan.toCpus > plan.cpus && `--cpus ${plan.toCpus}`,
+    plan.toMemoryMib > plan.memoryMib && `--memory ${plan.toMemoryMib}`,
+    shortfall.disk && podmanFlag.disk,
+  ].filter(Boolean);
+  return {
+    stop: `podman machine stop ${plan.machine}`,
+    set: `podman machine set ${flags.join(" ")} ${plan.machine}`,
+    start: `podman machine start ${plan.machine}`,
+  };
+}
+
+/**
+ * OpenBot's own check before Start: the engine's totals, with room for its own containers.
+ *
+ * 4.8 GB and not 4, and the difference is not pedantry: the CLI's own check asks for 4 GB **free**
+ * once the stack is up, and the stack takes about 0.75 GB before it is asked (measured: server
+ * 323 MB, hermes 258 MB, Postgres 98 MB, worker 32 MB, computer 25 MB). An engine of 4 GB totals
+ * passed this check and then failed Start with "not enough resources" — a person raised the limit
+ * to the number the screen named and the next screen still refused. The bar is the top of that
+ * measured band (4,866 MiB, shown as 4.8 GB); from there to the recommended 5.5 GB the engine runs
+ * with a warning. `blocking_memory_mib` in `shared/engine-memory.json` is the same number.
+ *
+ * The figure to raise to in the sentence is the recommendation, never the blocking total: a clean
+ * engine at 4.75 GiB gives the CLI its 4 GiB by about 100 MiB, and the 4.29 GiB measurement showed
+ * how little room the engine itself keeps. 5.5 GiB is the number that leaves the stack its share.
+ */
+export function engineTooSmallSaid(shortfall: Shortfall): string {
+  return shortfallSaid(
+    shortfall,
+    {
+      cpu: `${ENGINE_MEMORY.minimum_cpus} CPUs`,
+      memory: `${recommendedEngineMemoryGb} GB of memory`,
+      disk: `${engineDiskGb} GB free`,
+    },
+    "Try again",
+    `${recommendedEngineMemoryGb} GB`,
+  );
+}
+
+/**
+ * The warning for an engine between the blocking bar and the recommended figure.
+ *
+ * NO MACHINE THAT WORKS TODAY MAY BECOME REFUSED (Atlas, 16/11). The engine that Start accepts is
+ * the one at or above `blocking_memory_mib`; `recommended_memory_mib` is what leaves the CLI its 4 GB
+ * of FREE memory with Turno's own stack up, and an engine under it works but can be slow. So this
+ * says so, names the number to raise to, and never blocks. `null` when the engine has enough.
+ */
+export function engineBelowRecommendedSaid(memoryMib: number): string | null {
+  if (memoryMib >= ENGINE_MEMORY.recommended_memory_mib) return null;
+  /*
+   * NO NUMBERS IN THIS SENTENCE, ON PURPOSE. The scanner in `i18n.test.ts` requires every sentence
+   * this folder writes to exist in the dictionary as written, and a template with figures cannot be
+   * one entry without also hard-coding the rule's numbers into the text. The advice is the same at
+   * any size below the recommendation, and the exact figures are already on the Status window and in
+   * the CLI's own messages.
+   */
+  return "Docker gives Turno less memory than recommended. It works, but it may be slow with several Bots: raise the memory limit in Docker Desktop › Settings › Resources.";
+}
+
+// Compiler-enforced: a new upstream reason or failure breaks the build here.
+const reasonRows: Record<LocalReason, ReadinessRow> = {
+  "authentication-required": blocked("Sign in to CopilotKit.", "sign-in"),
+  // Acceptance is an explicit step of its own; retrying start cannot satisfy it.
+  "eula-acceptance-required": blocked(
+    "The license agreement hasn't been accepted yet.",
+  ),
+  "eula-unavailable": blocked(
+    "The license agreement could not be shown.",
+    "retry",
+  ),
+  "eula-declined": blocked("The license agreement was declined."),
+  "release-unavailable": blocked(unavailableHere),
+  "feature-disabled": blocked(unavailableHere),
+  "unsupported-platform": blocked(unavailableHere),
+  "incompatible-release": blocked(unavailableHere),
+  "update-recovery-required": blocked(unavailableHere),
+  // The runtime row carries the Docker detail. Here Intelligence is simply blocked behind it.
+  "unsupported-engine": blocked(
+    "Turno can't run on this computer as it's set up.",
+  ),
+  // The CLI could not reach Docker's API: stopped, or running and unreachable, which it cannot tell
+  // apart. Retry starts it, or stops and starts one that runs and does not answer.
+  "docker-unavailable": blocked(
+    "Turno can't reach the software it runs on. Retry to start it again.",
+    "retry",
+  ),
+  "port-unavailable": blocked(
+    "Another app is using a network port Turno needs. Quit that app, then Retry.",
+    "retry",
+  ),
+  "local-command-busy": busy,
+  "local-command-failed": failedPartway,
+  // OpenBot always approves the connection it asks for, so this is the CLI asking for more.
+  "confirmation-required": blocked(
+    "Setup stopped to ask something Turno can't answer. Copy the logs below and ask for help.",
+  ),
+  // Reasons only `local login` gives; a status that gave one is still blocked, never ready.
+  "dashboard-unavailable": blocked(
+    "Turno isn't answering yet. Wait a moment, then Retry.",
+    "retry",
+  ),
+  "browser-open-failed": blocked("Your browser did not open.", "retry"),
+  // Said with the resource when the report names it: see `intelligenceRow`.
+  "resources-short": blocked(
+    resourcesShortSaid({
+      podman: false,
+      cpu: false,
+      memory: false,
+      disk: false,
+    }),
+    "retry",
+  ),
+  unrecognized: couldNotStart,
+};
+
+// A licence the CLI verified as anything but valid blocks, however ready Intelligence is.
+const licenceRows: Record<
+  Exclude<LocalLicence, "valid" | "unknown">,
+  ReadinessRow
+> = {
+  expired: blocked("The evaluation licence has expired."),
+  missing: blocked("Turno has no evaluation licence on this computer."),
+  invalid: blocked("The evaluation licence is not valid."),
+  "organization-mismatch": blocked(
+    "The licence belongs to a different organization.",
+  ),
+};
+
+const failureRows: Record<LocalFailure, ReadinessRow> = {
+  unavailable: blocked(
+    "This version of Turno can't finish setting up on this computer. Check for an update to Turno.",
+  ),
+  unverified: blocked(
+    "Part of Turno didn't pass its download check. Repair the installation to download it again.",
+    "repair",
+  ),
+  // Cancelled is the person's own call stopping, not another command holding the stack.
+  cancelled: blocked("Stopped at your request before it finished.", "retry"),
+  spawn: couldNotRun,
+  // Ran out of time, which on a slow disk or connection is not the same as failing: the cluster and
+  // the images it fetched are still there for the retry. Seen at exactly 30 minutes on a Windows VM
+  // that was installing OpenBot's packages at the same time.
+  timeout: blocked(
+    "Turno took too long to set up, so it stopped waiting. What it already downloaded is kept, so Retry picks up from there.",
+    "restart-intelligence",
+  ),
+  "unexpected-exit": quitUnexplained,
+  "invalid-stack": blocked(contract),
+  "output-limit": blocked(contract),
+  "invalid-json": blocked(contract),
+  "unsupported-version": blocked(contract),
+  "unexpected-command": blocked(contract),
+  "invalid-status": blocked(contract),
+  "missing-stack": blocked(contract),
+  "unsafe-endpoint": blocked(contract),
+  "contract-mismatch": blocked(contract),
+  "invalid-acceptance": blocked(
+    "The evaluation agreement could not be accepted.",
+    "retry",
+  ),
+  // OpenBot runs on a Podman machine without root, and Intelligence needs root. Switching it is
+  // the person's call. OpenBot stays in the storage its database is in, and Intelligence runs on
+  // the machine's rootful engine.
+  "rootless-podman": blocked(
+    "Turno can't run on your Podman machine as it's set up. Stop your Podman machine, run podman machine set --rootful, start it again, then Retry.",
+    "retry",
+  ),
+  // No new bytes for three minutes. What arrived is kept, and the next download continues from it.
+  "download-stalled": blocked(
+    "The download stopped. Retry continues where it left off.",
+    "retry",
+  ),
+};
+
+function intelligenceRow(
+  intelligence: ReadinessInput["intelligence"],
+  now: number,
+  /**
+   * Whether the software Turno runs on is up. When it isn't, the services behind it have nothing of
+   * their own to report: saying "can't reach" here would repeat the line above and read as a second,
+   * independent failure.
+   */
+  baseReady = true,
+): ReadinessRow {
+  if (!baseReady) return { state: "unknown", said: "Waiting for Base." };
+  if (intelligence === null) {
+    return {
+      state: "unknown",
+      said: "Turno hasn't been checked yet.",
+    };
+  }
+  if (typeof intelligence === "string") return failureRows[intelligence];
+  // Same positive match as the chat gate: only an exactly good report is ready.
+  const good = chatGate({
+    intelligence,
+    openBot: "connected",
+    provider: "validated",
+  }).open;
+  if (good) {
+    const kept = onInstalledRelease(intelligence);
+    if (kept) return { state: "ready", said: onInstalledReleaseSaid(kept) };
+    return {
+      state: "ready",
+      said: licenceExpiresSoon(intelligence, now)
+        ? "Turno is ready. Its evaluation licence expires within 5 days."
+        : "Turno is ready.",
+    };
+  }
+  if (intelligence.reason === "resources-short" && intelligence.shortfall) {
+    return blocked(resourcesShortSaid(intelligence.shortfall), "retry");
+  }
+  if (intelligence.reason !== null) return reasonRows[intelligence.reason];
+  if (intelligence.outcome !== "completed") return couldNotStart;
+  const licence = intelligence.licence;
+  if (licence !== "valid" && licence !== "unknown") return licenceRows[licence];
+  if (intelligence.readiness === "starting") {
+    return { state: "unknown", said: "Turno is starting." };
+  }
+  if (intelligence.readiness === "stopped") {
+    return blocked("Turno's services are stopped.", "start-intelligence");
+  }
+  if (intelligence.readiness === "degraded") {
+    // OpenBot's check of a back end that runs but does not answer: a full disk, or one recovering.
+    if (intelligence.shortfall) {
+      return blocked(
+        resourcesShortSaid(intelligence.shortfall),
+        "restart-intelligence",
+      );
+    }
+    return blocked(
+      "Turno didn't answer in time. Start it again.",
+      "restart-intelligence",
+    );
+  }
+  return {
+    state: "unknown",
+    said: "Turno started, and hasn't said yet whether it's ready.",
+  };
+}
+
+/**
+ * The CLI's Docker reasons are evidence about the runtime, used only when the window's own probe
+ * has no answer. A probe that says Docker is running is not overridden.
+ */
+function runtimeRow(
+  runtime: ReadinessInput["runtime"],
+  intelligence: ReadinessInput["intelligence"],
+): ReadinessRow {
+  if (runtime === "running") {
+    return { state: "ready", said: "The software Turno runs on is running." };
+  }
+  const notRunning = blocked(
+    "The software Turno runs on isn't running.",
+    "retry",
+  );
+  if (runtime === "not-running") return notRunning;
+  const reason =
+    intelligence !== null && typeof intelligence !== "string"
+      ? intelligence.reason
+      : null;
+  if (reason === "docker-unavailable") {
+    return blocked(
+      "Turno can't reach the software it runs on. Retry to start it again.",
+      "retry",
+    );
+  }
+  if (reason === "unsupported-engine") {
+    return blocked("Turno can't run on this computer as it's set up.");
+  }
+  return {
+    state: "unknown",
+    said: "The software Turno runs on hasn't been checked yet.",
+  };
+}
+
+export function localReadiness(input: ReadinessInput): Readiness {
+  return {
+    runtime: runtimeRow(input.runtime, input.intelligence),
+    intelligence: intelligenceRow(
+      input.intelligence,
+      input.now ?? Date.now(),
+      // Only a base known to be down silences the services line: an unprobed base is not evidence.
+      input.runtime !== "not-running",
+    ),
+    openBot:
+      input.openBot === "connected"
+        ? { state: "ready", said: "Turno is connected to its services." }
+        : input.openBot === "not-connected"
+          ? blocked(
+              "Turno isn't connected to its services. Restart Turno.",
+              "restart-openbot",
+            )
+          : {
+              state: "unknown",
+              said: "Turno's connection has not been checked.",
+            },
+    provider:
+      input.provider === "validated"
+        ? { state: "ready", said: "The AI provider key is valid." }
+        : input.provider === "invalid"
+          ? blocked("The AI provider rejected the key.")
+          : {
+              state: "unknown",
+              said: "The AI provider key has not been checked.",
+            },
+  };
+}

@@ -1,0 +1,80 @@
+diff --git a/dist/v2/generative-ui.cjs b/dist/v2/generative-ui.cjs
+index a62bd360bcdf14b71da3308b089193f4dc7eb125..d47d5941ab041c3cb61f60546d11ff18b1e409ef 100644
+--- a/dist/v2/generative-ui.cjs
++++ b/dist/v2/generative-ui.cjs
+@@ -2543,17 +2543,31 @@ function numberStyle(format) {
+ * "25%"): en-US, no decimals, and compact from 10,000.
+ */
+ function makeFormatter(format, currency) {
+-	if (!format) return void 0;
++	// OpenBot patch (#135): the numbers a chart draws follow the document's language, so a Portuguese
++	// screen reads "15 mil" and "15.000" rather than "15K" and "15,000". `en-US` stays the fallback
++	// where there is no document (a test, a render on the server).
++	//
++	// AND A CHART WITH NO `format` NOW GETS ONE. Without it the SDK passed no tick formatter at all,
++	// so the axis showed the raw number: "15000" beside a screen saying "R$ 48.200". With no
++	// `maximumFractionDigits`, a small value keeps its decimals: 0,25 stays "0,25" and not "0".
++	//
++	// `format: "number"` HAD THE SAME BUG. It fell into the `: 0` branch below, so 0.25 became "0"
++	// and 3.7 became "4" — a decimal series rounded to whole numbers. It now allows up to two
++	// decimals: enough for money-like fractions, and it never turns a decimal into an integer.
++	// `percent` keeps one; `currency` keeps none, which is what a currency axis needs.
++	const locale = typeof document !== "undefined" && document.documentElement.lang ? document.documentElement.lang : "en-US";
++	if (!format)
++		return (value) => typeof value === "number" ? new Intl.NumberFormat(locale).format(value) : String(value ?? "");
+ 	const build = (isCompact) => {
+ 		try {
+-			return new Intl.NumberFormat("en-US", {
++			return new Intl.NumberFormat(locale, {
+ 				style: numberStyle(format),
+ 				currency: format === "currency" ? currency ?? "USD" : void 0,
+-				maximumFractionDigits: format === "percent" ? 1 : 0,
++				maximumFractionDigits: format === "percent" ? 1 : format === "number" ? 2 : 0,
+ 				notation: isCompact ? "compact" : void 0
+ 			});
+ 		} catch {
+-			return new Intl.NumberFormat("en-US");
++			return new Intl.NumberFormat(locale);
+ 		}
+ 	};
+ 	const plain = build(false);
+diff --git a/dist/v2/generative-ui.mjs b/dist/v2/generative-ui.mjs
+index bd8f3fc667db6256f91b9800e9f5f460c25e442a..421ec04d6d1f36e925d2aea626f89e26f43c89a4 100644
+--- a/dist/v2/generative-ui.mjs
++++ b/dist/v2/generative-ui.mjs
+@@ -2541,17 +2541,31 @@ function numberStyle(format) {
+ * "25%"): en-US, no decimals, and compact from 10,000.
+ */
+ function makeFormatter(format, currency) {
+-	if (!format) return void 0;
++	// OpenBot patch (#135): the numbers a chart draws follow the document's language, so a Portuguese
++	// screen reads "15 mil" and "15.000" rather than "15K" and "15,000". `en-US` stays the fallback
++	// where there is no document (a test, a render on the server).
++	//
++	// AND A CHART WITH NO `format` NOW GETS ONE. Without it the SDK passed no tick formatter at all,
++	// so the axis showed the raw number: "15000" beside a screen saying "R$ 48.200". With no
++	// `maximumFractionDigits`, a small value keeps its decimals: 0,25 stays "0,25" and not "0".
++	//
++	// `format: "number"` HAD THE SAME BUG. It fell into the `: 0` branch below, so 0.25 became "0"
++	// and 3.7 became "4" — a decimal series rounded to whole numbers. It now allows up to two
++	// decimals: enough for money-like fractions, and it never turns a decimal into an integer.
++	// `percent` keeps one; `currency` keeps none, which is what a currency axis needs.
++	const locale = typeof document !== "undefined" && document.documentElement.lang ? document.documentElement.lang : "en-US";
++	if (!format)
++		return (value) => typeof value === "number" ? new Intl.NumberFormat(locale).format(value) : String(value ?? "");
+ 	const build = (isCompact) => {
+ 		try {
+-			return new Intl.NumberFormat("en-US", {
++			return new Intl.NumberFormat(locale, {
+ 				style: numberStyle(format),
+ 				currency: format === "currency" ? currency ?? "USD" : void 0,
+-				maximumFractionDigits: format === "percent" ? 1 : 0,
++				maximumFractionDigits: format === "percent" ? 1 : format === "number" ? 2 : 0,
+ 				notation: isCompact ? "compact" : void 0
+ 			});
+ 		} catch {
+-			return new Intl.NumberFormat("en-US");
++			return new Intl.NumberFormat(locale);
+ 		}
+ 	};
+ 	const plain = build(false);

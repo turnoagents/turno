@@ -1,0 +1,1083 @@
+{
+  "source": "Figma 54gSmUgqFan00emkrESXTN, Croquis · Tarefas, quadro \"Depois · 390 pt-BR claro\" (2:15327) > Shell/Quadro (2:15033)",
+  "exportedFrom": "figma_execute (Desktop Bridge 1.41.5), read-only",
+  "stats": {
+    "containers": 56,
+    "autoLayout": 38,
+    "notAutoLayout": 18,
+    "absoluteLayers": [
+      "Ícone",
+      "Ícone",
+      "Ícone",
+      "Ícone",
+      "Ícone",
+      "Ícone",
+      "Ícone",
+      "ícone/circle-half-2",
+      "Ícone",
+      "ícone/message",
+      "ícone/circle-half-2",
+      "Ícone",
+      "ícone/message",
+      "ícone/home",
+      "ícone/checklist",
+      "ícone/message",
+      "ícone/calendar",
+      "ícone/dots"
+    ]
+  },
+  "tree": {
+    "n": "Shell/Quadro",
+    "t": "INSTANCE",
+    "w": 390,
+    "h": 844,
+    "lm": "VERTICAL",
+    "sh": "FIXED",
+    "sv": "FIXED",
+    "f": "#ffffff",
+    "set": "Shell/Quadro",
+    "var": "Tamanho=390, Tema=Claro",
+    "c": [
+      {
+        "n": "Topo mobile",
+        "t": "INSTANCE",
+        "w": 390,
+        "h": 52,
+        "lm": "HORIZONTAL",
+        "gap": 8,
+        "pad": [0, 8, 0, 8],
+        "ca": "CENTER",
+        "sh": "FILL",
+        "sv": "FIXED",
+        "f": "#ffffff",
+        "s": "#e7e7e7",
+        "set": "Topo mobile",
+        "var": "Topo mobile",
+        "c": [
+          {
+            "n": "Menu",
+            "t": "INSTANCE",
+            "w": 32,
+            "h": 32,
+            "lm": "HORIZONTAL",
+            "pa": "CENTER",
+            "ca": "CENTER",
+            "sh": "FIXED",
+            "sv": "FIXED",
+            "r": 8,
+            "set": "Botão de ícone",
+            "var": "Variante=Fantasma, Tamanho=md, Estado=Padrão",
+            "c": [
+              {
+                "n": "Ícone",
+                "t": "INSTANCE",
+                "w": 16,
+                "h": 16,
+                "set": "ícone/layout-sidebar",
+                "var": "ícone/layout-sidebar"
+              }
+            ]
+          },
+          {
+            "n": "meio",
+            "t": "FRAME",
+            "w": 294,
+            "h": 20,
+            "lm": "HORIZONTAL",
+            "pa": "CENTER",
+            "ca": "CENTER",
+            "sh": "FILL",
+            "sv": "HUG",
+            "c": [
+              {
+                "n": "Título",
+                "t": "TEXT",
+                "w": 50,
+                "h": 20,
+                "f": "#1b1b1b",
+                "ch": "Tarefas",
+                "fs": 14,
+                "fw": 500,
+                "lh": 20
+              }
+            ]
+          },
+          {
+            "n": "Buscar",
+            "t": "INSTANCE",
+            "w": 32,
+            "h": 32,
+            "lm": "HORIZONTAL",
+            "pa": "CENTER",
+            "ca": "CENTER",
+            "sh": "FIXED",
+            "sv": "FIXED",
+            "r": 8,
+            "set": "Botão de ícone",
+            "var": "Variante=Fantasma, Tamanho=md, Estado=Padrão",
+            "c": [
+              {
+                "n": "Ícone",
+                "t": "INSTANCE",
+                "w": 16,
+                "h": 16,
+                "set": "ícone/search",
+                "var": "ícone/search"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n": "Barra da página",
+        "t": "INSTANCE",
+        "w": 390,
+        "h": 52,
+        "lm": "HORIZONTAL",
+        "gap": 8,
+        "pad": [0, 16, 0, 16],
+        "ca": "CENTER",
+        "sh": "FILL",
+        "sv": "FIXED",
+        "f": "#ffffff",
+        "set": "Barra da página",
+        "var": "Layout=Mobile, Nível=Primeiro",
+        "c": [
+          {
+            "n": "Conjunto",
+            "t": "INSTANCE",
+            "w": 168,
+            "h": 32,
+            "hidden": 1,
+            "lm": "HORIZONTAL",
+            "gap": 2,
+            "pad": [3, 3, 3, 3],
+            "ca": "CENTER",
+            "sh": "HUG",
+            "sv": "HUG",
+            "r": 8,
+            "f": "#f5f5f5",
+            "set": "Controle segmentado",
+            "var": "Opções=2",
+            "c": [
+              {
+                "n": "Segmento",
+                "t": "INSTANCE",
+                "w": 61,
+                "h": 26,
+                "lm": "HORIZONTAL",
+                "gap": 6,
+                "pad": [0, 10, 0, 10],
+                "pa": "CENTER",
+                "ca": "CENTER",
+                "sh": "HUG",
+                "sv": "FIXED",
+                "r": 6,
+                "f": "#ffffff",
+                "set": "Segmento",
+                "var": "Estado=Ativo",
+                "c": [
+                  {
+                    "n": "Ícone",
+                    "t": "INSTANCE",
+                    "w": 16,
+                    "h": 16,
+                    "hidden": 1,
+                    "set": "ícone/robot",
+                    "var": "ícone/robot"
+                  },
+                  {
+                    "n": "Rótulo",
+                    "t": "TEXT",
+                    "w": 41,
+                    "h": 20,
+                    "f": "#1b1b1b",
+                    "ch": "Status",
+                    "fs": 13,
+                    "fw": 500,
+                    "lh": 20
+                  }
+                ]
+              },
+              {
+                "n": "Segmento",
+                "t": "INSTANCE",
+                "w": 99,
+                "h": 26,
+                "lm": "HORIZONTAL",
+                "gap": 6,
+                "pad": [0, 10, 0, 10],
+                "pa": "CENTER",
+                "ca": "CENTER",
+                "sh": "HUG",
+                "sv": "FIXED",
+                "r": 6,
+                "set": "Segmento",
+                "var": "Estado=Padrão",
+                "c": [
+                  {
+                    "n": "Ícone",
+                    "t": "INSTANCE",
+                    "w": 16,
+                    "h": 16,
+                    "hidden": 1,
+                    "set": "ícone/robot",
+                    "var": "ícone/robot"
+                  },
+                  {
+                    "n": "Rótulo",
+                    "t": "TEXT",
+                    "w": 79,
+                    "h": 20,
+                    "f": "#6b6b6b",
+                    "ch": "Responsável",
+                    "fs": 13,
+                    "fw": 500,
+                    "lh": 20
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "n": "Busca",
+            "t": "INSTANCE",
+            "w": 234,
+            "h": 32,
+            "lm": "HORIZONTAL",
+            "gap": 8,
+            "pad": [0, 10, 0, 10],
+            "ca": "CENTER",
+            "sh": "FILL",
+            "sv": "FIXED",
+            "r": 8,
+            "f": "#ffffff",
+            "s": "#dedede",
+            "sw": 1,
+            "set": "Campo",
+            "var": "Estado=Padrão, Tamanho=md",
+            "c": [
+              {
+                "n": "Ícone",
+                "t": "INSTANCE",
+                "w": 16,
+                "h": 16,
+                "set": "ícone/search",
+                "var": "ícone/search"
+              },
+              {
+                "n": "Valor",
+                "t": "TEXT",
+                "w": 188,
+                "h": 20,
+                "f": "#8a8a8a",
+                "ch": "Filtrar",
+                "fs": 13,
+                "fw": 400,
+                "lh": 20
+              },
+              {
+                "n": "Atalho",
+                "t": "FRAME",
+                "w": 17,
+                "h": 18,
+                "hidden": 1,
+                "lm": "HORIZONTAL",
+                "pad": [0, 5, 0, 5],
+                "pa": "CENTER",
+                "ca": "CENTER",
+                "sh": "HUG",
+                "sv": "FIXED",
+                "r": 4,
+                "s": "#e7e7e7",
+                "sw": 1,
+                "c": [
+                  {
+                    "n": "/",
+                    "t": "TEXT",
+                    "w": 5,
+                    "h": 14,
+                    "f": "#6b6b6b",
+                    "ch": "/",
+                    "fs": 11,
+                    "fw": 500,
+                    "lh": 14,
+                    "ls": 2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "n": "Filtros",
+            "t": "INSTANCE",
+            "w": 32,
+            "h": 32,
+            "lm": "HORIZONTAL",
+            "pa": "CENTER",
+            "ca": "CENTER",
+            "sh": "FIXED",
+            "sv": "FIXED",
+            "r": 8,
+            "f": "#ffffff",
+            "s": "#dedede",
+            "sw": 1,
+            "set": "Botão de ícone",
+            "var": "Variante=Contorno, Tamanho=md, Estado=Padrão",
+            "c": [
+              {
+                "n": "Ícone",
+                "t": "INSTANCE",
+                "w": 16,
+                "h": 16,
+                "set": "ícone/filter",
+                "var": "ícone/filter"
+              }
+            ]
+          },
+          {
+            "n": "Ação primária",
+            "t": "INSTANCE",
+            "w": 76,
+            "h": 32,
+            "lm": "HORIZONTAL",
+            "gap": 6,
+            "pad": [0, 12, 0, 10],
+            "pa": "CENTER",
+            "ca": "CENTER",
+            "sh": "HUG",
+            "sv": "FIXED",
+            "r": 8,
+            "f": "#242424",
+            "set": "Botão",
+            "var": "Variante=Primário, Tamanho=md, Estado=Padrão",
+            "c": [
+              {
+                "n": "Ícone",
+                "t": "INSTANCE",
+                "w": 16,
+                "h": 16,
+                "set": "ícone/plus",
+                "var": "ícone/plus"
+              },
+              {
+                "n": "Rótulo",
+                "t": "TEXT",
+                "w": 32,
+                "h": 20,
+                "f": "#ffffff",
+                "ch": "Nova",
+                "fs": 13,
+                "fw": 500,
+                "lh": 20
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n": "Conteúdo · cole aqui",
+        "t": "FRAME",
+        "w": 390,
+        "h": 684,
+        "lm": "HORIZONTAL",
+        "gap": 12,
+        "pad": [8, 16, 16, 16],
+        "sh": "FILL",
+        "sv": "FILL",
+        "f": "#ffffff",
+        "c": [
+          {
+            "n": "Coluna Em andamento",
+            "t": "FRAME",
+            "w": 300,
+            "h": 660,
+            "lm": "VERTICAL",
+            "gap": 8,
+            "sh": "FIXED",
+            "sv": "FILL",
+            "c": [
+              {
+                "n": "Cabeçalho de coluna",
+                "t": "INSTANCE",
+                "w": 300,
+                "h": 36,
+                "lm": "HORIZONTAL",
+                "gap": 8,
+                "pad": [0, 8, 0, 8],
+                "ca": "CENTER",
+                "sh": "FILL",
+                "sv": "FIXED",
+                "set": "Cabeçalho de coluna",
+                "var": "Status=Em andamento",
+                "c": [
+                  {
+                    "n": "ícone/circle-half-2",
+                    "t": "INSTANCE",
+                    "w": 16,
+                    "h": 16,
+                    "set": "ícone/circle-half-2",
+                    "var": "ícone/circle-half-2"
+                  },
+                  {
+                    "n": "Título",
+                    "t": "TEXT",
+                    "w": 101,
+                    "h": 20,
+                    "f": "#1b1b1b",
+                    "ch": "Em andamento",
+                    "fs": 14,
+                    "fw": 500,
+                    "lh": 20
+                  },
+                  {
+                    "n": "Contagem",
+                    "t": "TEXT",
+                    "w": 115,
+                    "h": 16,
+                    "f": "#6b6b6b",
+                    "ch": "4",
+                    "fs": 12,
+                    "fw": 400,
+                    "lh": 16
+                  },
+                  {
+                    "n": "Botão de ícone",
+                    "t": "INSTANCE",
+                    "w": 28,
+                    "h": 28,
+                    "lm": "HORIZONTAL",
+                    "pa": "CENTER",
+                    "ca": "CENTER",
+                    "sh": "FIXED",
+                    "sv": "FIXED",
+                    "r": 8,
+                    "set": "Botão de ícone",
+                    "var": "Variante=Fantasma, Tamanho=sm, Estado=Padrão",
+                    "c": [
+                      {
+                        "n": "Ícone",
+                        "t": "INSTANCE",
+                        "w": 16,
+                        "h": 16,
+                        "set": "ícone/plus",
+                        "var": "ícone/plus"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "n": "Cartões",
+                "t": "FRAME",
+                "w": 300,
+                "h": 616,
+                "lm": "VERTICAL",
+                "gap": 8,
+                "pad": [8, 8, 8, 8],
+                "sh": "FILL",
+                "sv": "FILL",
+                "r": 12,
+                "f": "#fafafa",
+                "c": [
+                  {
+                    "n": "Cartão de tarefa",
+                    "t": "INSTANCE",
+                    "w": 284,
+                    "h": 122,
+                    "lm": "VERTICAL",
+                    "gap": 8,
+                    "pad": [12, 12, 12, 12],
+                    "sh": "FILL",
+                    "sv": "HUG",
+                    "r": 12,
+                    "f": "#ffffff",
+                    "s": "#e7e7e7",
+                    "sw": 1,
+                    "set": "Cartão de tarefa",
+                    "var": "Estado=Padrão",
+                    "c": [
+                      {
+                        "n": "topo",
+                        "t": "FRAME",
+                        "w": 258,
+                        "h": 20,
+                        "lm": "HORIZONTAL",
+                        "gap": 6,
+                        "ca": "CENTER",
+                        "sh": "FILL",
+                        "sv": "HUG",
+                        "c": [
+                          {
+                            "n": "Código",
+                            "t": "TEXT",
+                            "w": 218,
+                            "h": 16,
+                            "f": "#6b6b6b",
+                            "ch": "TUR-342",
+                            "fs": 12,
+                            "fw": 400,
+                            "lh": 16
+                          },
+                          {
+                            "n": "Selo",
+                            "t": "INSTANCE",
+                            "w": 34,
+                            "h": 20,
+                            "lm": "HORIZONTAL",
+                            "gap": 4,
+                            "pad": [0, 6, 0, 6],
+                            "ca": "CENTER",
+                            "sh": "HUG",
+                            "sv": "FIXED",
+                            "r": 4,
+                            "f": "#d4952a",
+                            "set": "Selo",
+                            "var": "Tom=Atenção",
+                            "c": [
+                              {
+                                "n": "Rótulo",
+                                "t": "TEXT",
+                                "w": 22,
+                                "h": 14,
+                                "f": "#8a5a12",
+                                "ch": "Alta",
+                                "fs": 11,
+                                "fw": 500,
+                                "lh": 14,
+                                "ls": 2
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "n": "Título",
+                        "t": "TEXT",
+                        "w": 258,
+                        "h": 40,
+                        "f": "#1b1b1b",
+                        "ch": "Revisar a casca do Calendário com o design system",
+                        "fs": 14,
+                        "fw": 500,
+                        "lh": 20
+                      },
+                      {
+                        "n": "rodapé",
+                        "t": "FRAME",
+                        "w": 258,
+                        "h": 20,
+                        "lm": "HORIZONTAL",
+                        "gap": 6,
+                        "ca": "CENTER",
+                        "sh": "FILL",
+                        "sv": "HUG",
+                        "c": [
+                          {
+                            "n": "Avatar",
+                            "t": "INSTANCE",
+                            "w": 20,
+                            "h": 20,
+                            "lm": "HORIZONTAL",
+                            "pa": "CENTER",
+                            "ca": "CENTER",
+                            "sh": "FIXED",
+                            "sv": "FIXED",
+                            "r": 999,
+                            "f": "#7285d5",
+                            "set": "Avatar",
+                            "var": "Tamanho=20, Status=Nenhum",
+                            "c": [
+                              {
+                                "n": "Inicial",
+                                "t": "TEXT",
+                                "w": 8,
+                                "h": 14,
+                                "f": "#ffffff",
+                                "ch": "P",
+                                "fs": 11,
+                                "fw": 500,
+                                "lh": 14,
+                                "ls": 2
+                              }
+                            ]
+                          },
+                          {
+                            "n": "Pixel",
+                            "t": "TEXT",
+                            "w": 198,
+                            "h": 16,
+                            "f": "#6b6b6b",
+                            "ch": "Pixel",
+                            "fs": 12,
+                            "fw": 400,
+                            "lh": 16
+                          },
+                          {
+                            "n": "ícone/message",
+                            "t": "INSTANCE",
+                            "w": 14,
+                            "h": 14,
+                            "set": "ícone/message",
+                            "var": "ícone/message"
+                          },
+                          {
+                            "n": "3",
+                            "t": "TEXT",
+                            "w": 8,
+                            "h": 16,
+                            "f": "#6b6b6b",
+                            "ch": "3",
+                            "fs": 12,
+                            "fw": 400,
+                            "lh": 16
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "n": "Coluna Em revisão",
+            "t": "FRAME",
+            "w": 300,
+            "h": 660,
+            "lm": "VERTICAL",
+            "gap": 8,
+            "sh": "FIXED",
+            "sv": "FILL",
+            "c": [
+              {
+                "n": "Cabeçalho de coluna",
+                "t": "INSTANCE",
+                "w": 300,
+                "h": 36,
+                "lm": "HORIZONTAL",
+                "gap": 8,
+                "pad": [0, 8, 0, 8],
+                "ca": "CENTER",
+                "sh": "FILL",
+                "sv": "FIXED",
+                "set": "Cabeçalho de coluna",
+                "var": "Status=Em revisão",
+                "c": [
+                  {
+                    "n": "ícone/circle-half-2",
+                    "t": "INSTANCE",
+                    "w": 16,
+                    "h": 16,
+                    "set": "ícone/circle-half-2",
+                    "var": "ícone/circle-half-2"
+                  },
+                  {
+                    "n": "Título",
+                    "t": "TEXT",
+                    "w": 73,
+                    "h": 20,
+                    "f": "#1b1b1b",
+                    "ch": "Em revisão",
+                    "fs": 14,
+                    "fw": 500,
+                    "lh": 20
+                  },
+                  {
+                    "n": "Contagem",
+                    "t": "TEXT",
+                    "w": 143,
+                    "h": 16,
+                    "f": "#6b6b6b",
+                    "ch": "4",
+                    "fs": 12,
+                    "fw": 400,
+                    "lh": 16
+                  },
+                  {
+                    "n": "Botão de ícone",
+                    "t": "INSTANCE",
+                    "w": 28,
+                    "h": 28,
+                    "lm": "HORIZONTAL",
+                    "pa": "CENTER",
+                    "ca": "CENTER",
+                    "sh": "FIXED",
+                    "sv": "FIXED",
+                    "r": 8,
+                    "set": "Botão de ícone",
+                    "var": "Variante=Fantasma, Tamanho=sm, Estado=Padrão",
+                    "c": [
+                      {
+                        "n": "Ícone",
+                        "t": "INSTANCE",
+                        "w": 16,
+                        "h": 16,
+                        "set": "ícone/plus",
+                        "var": "ícone/plus"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "n": "Cartões",
+                "t": "FRAME",
+                "w": 300,
+                "h": 616,
+                "lm": "VERTICAL",
+                "gap": 8,
+                "pad": [8, 8, 8, 8],
+                "sh": "FILL",
+                "sv": "FILL",
+                "r": 12,
+                "f": "#fafafa",
+                "c": [
+                  {
+                    "n": "Cartão de tarefa",
+                    "t": "INSTANCE",
+                    "w": 284,
+                    "h": 122,
+                    "lm": "VERTICAL",
+                    "gap": 8,
+                    "pad": [12, 12, 12, 12],
+                    "sh": "FILL",
+                    "sv": "HUG",
+                    "r": 12,
+                    "f": "#ffffff",
+                    "s": "#e7e7e7",
+                    "sw": 1,
+                    "set": "Cartão de tarefa",
+                    "var": "Estado=Padrão",
+                    "c": [
+                      {
+                        "n": "topo",
+                        "t": "FRAME",
+                        "w": 258,
+                        "h": 20,
+                        "lm": "HORIZONTAL",
+                        "gap": 6,
+                        "ca": "CENTER",
+                        "sh": "FILL",
+                        "sv": "HUG",
+                        "c": [
+                          {
+                            "n": "Código",
+                            "t": "TEXT",
+                            "w": 218,
+                            "h": 16,
+                            "f": "#6b6b6b",
+                            "ch": "TUR-342",
+                            "fs": 12,
+                            "fw": 400,
+                            "lh": 16
+                          },
+                          {
+                            "n": "Selo",
+                            "t": "INSTANCE",
+                            "w": 34,
+                            "h": 20,
+                            "lm": "HORIZONTAL",
+                            "gap": 4,
+                            "pad": [0, 6, 0, 6],
+                            "ca": "CENTER",
+                            "sh": "HUG",
+                            "sv": "FIXED",
+                            "r": 4,
+                            "f": "#d4952a",
+                            "set": "Selo",
+                            "var": "Tom=Atenção",
+                            "c": [
+                              {
+                                "n": "Rótulo",
+                                "t": "TEXT",
+                                "w": 22,
+                                "h": 14,
+                                "f": "#8a5a12",
+                                "ch": "Alta",
+                                "fs": 11,
+                                "fw": 500,
+                                "lh": 14,
+                                "ls": 2
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "n": "Título",
+                        "t": "TEXT",
+                        "w": 258,
+                        "h": 40,
+                        "f": "#1b1b1b",
+                        "ch": "Revisar a casca do Calendário com o design system",
+                        "fs": 14,
+                        "fw": 500,
+                        "lh": 20
+                      },
+                      {
+                        "n": "rodapé",
+                        "t": "FRAME",
+                        "w": 258,
+                        "h": 20,
+                        "lm": "HORIZONTAL",
+                        "gap": 6,
+                        "ca": "CENTER",
+                        "sh": "FILL",
+                        "sv": "HUG",
+                        "c": [
+                          {
+                            "n": "Avatar",
+                            "t": "INSTANCE",
+                            "w": 20,
+                            "h": 20,
+                            "lm": "HORIZONTAL",
+                            "pa": "CENTER",
+                            "ca": "CENTER",
+                            "sh": "FIXED",
+                            "sv": "FIXED",
+                            "r": 999,
+                            "f": "#7285d5",
+                            "set": "Avatar",
+                            "var": "Tamanho=20, Status=Nenhum",
+                            "c": [
+                              {
+                                "n": "Inicial",
+                                "t": "TEXT",
+                                "w": 8,
+                                "h": 14,
+                                "f": "#ffffff",
+                                "ch": "P",
+                                "fs": 11,
+                                "fw": 500,
+                                "lh": 14,
+                                "ls": 2
+                              }
+                            ]
+                          },
+                          {
+                            "n": "Pixel",
+                            "t": "TEXT",
+                            "w": 198,
+                            "h": 16,
+                            "f": "#6b6b6b",
+                            "ch": "Pixel",
+                            "fs": 12,
+                            "fw": 400,
+                            "lh": 16
+                          },
+                          {
+                            "n": "ícone/message",
+                            "t": "INSTANCE",
+                            "w": 14,
+                            "h": 14,
+                            "set": "ícone/message",
+                            "var": "ícone/message"
+                          },
+                          {
+                            "n": "3",
+                            "t": "TEXT",
+                            "w": 8,
+                            "h": 16,
+                            "f": "#6b6b6b",
+                            "ch": "3",
+                            "fs": 12,
+                            "fw": 400,
+                            "lh": 16
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "n": "Barra de abas mobile",
+        "t": "INSTANCE",
+        "w": 390,
+        "h": 56,
+        "lm": "HORIZONTAL",
+        "pad": [0, 12, 0, 12],
+        "pa": "SPACE_BETWEEN",
+        "ca": "CENTER",
+        "sh": "FILL",
+        "sv": "FIXED",
+        "f": "#ffffff",
+        "s": "#e7e7e7",
+        "set": "Barra de abas mobile",
+        "var": "Barra de abas mobile",
+        "c": [
+          {
+            "n": "Início",
+            "t": "FRAME",
+            "w": 64,
+            "h": 36,
+            "lm": "VERTICAL",
+            "gap": 2,
+            "ca": "CENTER",
+            "sh": "FIXED",
+            "sv": "HUG",
+            "c": [
+              {
+                "n": "ícone/home",
+                "t": "INSTANCE",
+                "w": 20,
+                "h": 20,
+                "set": "ícone/home",
+                "var": "ícone/home"
+              },
+              {
+                "n": "Início",
+                "t": "TEXT",
+                "w": 29,
+                "h": 14,
+                "f": "#6b6b6b",
+                "ch": "Início",
+                "fs": 11,
+                "fw": 500,
+                "lh": 14,
+                "ls": 2
+              }
+            ]
+          },
+          {
+            "n": "Tarefas",
+            "t": "FRAME",
+            "w": 64,
+            "h": 36,
+            "lm": "VERTICAL",
+            "gap": 2,
+            "ca": "CENTER",
+            "sh": "FIXED",
+            "sv": "HUG",
+            "c": [
+              {
+                "n": "ícone/checklist",
+                "t": "INSTANCE",
+                "w": 20,
+                "h": 20,
+                "set": "ícone/checklist",
+                "var": "ícone/checklist"
+              },
+              {
+                "n": "Tarefas",
+                "t": "TEXT",
+                "w": 41,
+                "h": 14,
+                "f": "#1b1b1b",
+                "ch": "Tarefas",
+                "fs": 11,
+                "fw": 500,
+                "lh": 14,
+                "ls": 2
+              }
+            ]
+          },
+          {
+            "n": "Conversas",
+            "t": "FRAME",
+            "w": 64,
+            "h": 36,
+            "lm": "VERTICAL",
+            "gap": 2,
+            "ca": "CENTER",
+            "sh": "FIXED",
+            "sv": "HUG",
+            "c": [
+              {
+                "n": "ícone/message",
+                "t": "INSTANCE",
+                "w": 20,
+                "h": 20,
+                "set": "ícone/message",
+                "var": "ícone/message"
+              },
+              {
+                "n": "Conversas",
+                "t": "TEXT",
+                "w": 58,
+                "h": 14,
+                "f": "#6b6b6b",
+                "ch": "Conversas",
+                "fs": 11,
+                "fw": 500,
+                "lh": 14,
+                "ls": 2
+              }
+            ]
+          },
+          {
+            "n": "Agenda",
+            "t": "FRAME",
+            "w": 64,
+            "h": 36,
+            "lm": "VERTICAL",
+            "gap": 2,
+            "ca": "CENTER",
+            "sh": "FIXED",
+            "sv": "HUG",
+            "c": [
+              {
+                "n": "ícone/calendar",
+                "t": "INSTANCE",
+                "w": 20,
+                "h": 20,
+                "set": "ícone/calendar",
+                "var": "ícone/calendar"
+              },
+              {
+                "n": "Agenda",
+                "t": "TEXT",
+                "w": 42,
+                "h": 14,
+                "f": "#6b6b6b",
+                "ch": "Agenda",
+                "fs": 11,
+                "fw": 500,
+                "lh": 14,
+                "ls": 2
+              }
+            ]
+          },
+          {
+            "n": "Mais",
+            "t": "FRAME",
+            "w": 64,
+            "h": 36,
+            "lm": "VERTICAL",
+            "gap": 2,
+            "ca": "CENTER",
+            "sh": "FIXED",
+            "sv": "HUG",
+            "c": [
+              {
+                "n": "ícone/dots",
+                "t": "INSTANCE",
+                "w": 20,
+                "h": 20,
+                "set": "ícone/dots",
+                "var": "ícone/dots"
+              },
+              {
+                "n": "Mais",
+                "t": "TEXT",
+                "w": 26,
+                "h": 14,
+                "f": "#6b6b6b",
+                "ch": "Mais",
+                "fs": 11,
+                "fw": 500,
+                "lh": 14,
+                "ls": 2
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

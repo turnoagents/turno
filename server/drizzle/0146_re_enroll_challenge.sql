@@ -1,0 +1,1 @@
+ALTER TABLE "action_challenges" ADD COLUMN "recovery_code_hash" text;

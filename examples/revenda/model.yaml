@@ -1,0 +1,7 @@
+# The demo runs on the simulated model by default; REVENDA_MODEL and OPENAI_BASE_URL point the
+# same package at the real provider when a key is in the vault. The credential is read by the server
+# from its own store, never from this file.
+model:
+  provider: openai
+  credential_secret_ref: openai-api-key
+  default_model: ${REVENDA_MODEL:-mock-model}

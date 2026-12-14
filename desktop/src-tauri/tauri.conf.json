@@ -1,0 +1,97 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Turno",
+  "mainBinaryName": "Turno",
+  "version": "../../package.json",
+  "identifier": "app.turno.desktop",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:3020",
+    "beforeDevCommand": "bun run dev",
+    "beforeBuildCommand": "bun run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Turno",
+        "width": 1000,
+        "height": 800,
+        "minWidth": 720,
+        "minHeight": 560,
+        "resizable": true,
+        "titleBarStyle": "Transparent",
+        "backgroundThrottling": "disabled",
+        "dragDropEnabled": false,
+        "create": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src 'self' blob: https://*.calendly.com https://calendly.com https://*.recaptcha.net https://recaptcha.net https://js.stripe.com https://m.stripe.network; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "macOS": {
+      "entitlements": "./Entitlements.plist",
+      "dmg": {
+        "background": "./icons/dmg-background.png",
+        "windowSize": {
+          "width": 660,
+          "height": 400
+        },
+        "appPosition": {
+          "x": 165,
+          "y": 200
+        },
+        "applicationFolderPosition": {
+          "x": 495,
+          "y": 200
+        }
+      }
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "./windows/hooks.nsh",
+        "installerIcon": "./icons/icon.ico",
+        "uninstallerIcon": "./icons/icon.ico",
+        "headerImage": "./windows/installer-header.bmp",
+        "sidebarImage": "./windows/installer-sidebar.bmp"
+      }
+    },
+    "linux": {
+      "deb": {
+        "depends": ["pkexec", "procps", "lsof", "ca-certificates"],
+        "postRemoveScript": "./linux/remove.sh"
+      },
+      "rpm": {
+        "depends": [
+          "/usr/bin/pkexec",
+          "/usr/bin/ps",
+          "/usr/bin/lsof",
+          "ca-certificates"
+        ],
+        "postRemoveScript": "./linux/remove.sh"
+      }
+    },
+    "targets": ["dmg", "nsis", "appimage", "deb", "rpm"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "Turno",
+    "copyright": "© 2026 Turno",
+    "category": "DeveloperTool",
+    "shortDescription": "Run Turno on your own machine",
+    "longDescription": "Turno Desktop installs the container engine, raises the stack, and keeps it running."
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["turno"]
+      }
+    }
+  }
+}

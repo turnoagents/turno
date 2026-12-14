@@ -1,0 +1,2141 @@
+//! Getting an engine onto a machine that has none, and a machine behind it.
+//!
+//! Two steps that look like one. Installing Podman puts a binary on PATH; it does not give you
+//! anything that answers. On macOS and Windows a `podman machine` has to be created and started
+//! first, and that is where the platform differences live.
+//!
+//! **Windows cannot do this from a service.** `podman machine init` shells out to `wsl.exe`, and WSL
+//! refuses to run as LocalSystem: `Wsl/WSL_E_LOCAL_SYSTEM_NOT_SUPPORTED`. Meanwhile `wsl --install`
+//! needs elevation. So the two halves run in different contexts, and the elevated half is the only
+//! part that may be handed to a helper. See `windows.rs`. Fetching and installing Podman itself is
+//! `install.rs`.
+//!
+//! **The machine is rootful.** Local Intelligence runs a k3d cluster, and the Intelligence CLI
+//! accepts Podman only in rootful mode, because k3d's node needs privileges a rootless engine
+//! cannot grant. A rootful machine is the same VM with three things changed: its default
+//! connection is `<name>-root`, `/var/run/docker.sock` inside it is the rootful socket, and the API
+//! socket it forwards to this computer is the rootful one. OpenBot's own containers are addressed
+//! through `<name>-root` as well (see `connection_for`), so OpenBot and Intelligence share one
+//! engine and the supervisor's mount of `/var/run/docker.sock` is the engine it was started by.
+
+use crate::quiet::said as command_said;
+use std::net::Ipv4Addr;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::engine::{Address, Engine};
+
+/// Named so a caller can say which step failed rather than that a step did.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum Step {
+    CreateMachine,
+    StartMachine,
+    HealthGate,
+}
+
+/// How a step went, in both registers when it went badly.
+///
+/// Two fields and not one for the reason `problem.rs` gives: `podman machine init` failing is
+/// exactly the case where the engine's own output was put in front of somebody as the headline.
+/// The row shows `said`; `detail` is the output, kept.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct StepOutcome {
+    pub step: Step,
+    pub ok: bool,
+    /// The sentence for the step row, and for the failure when there is one.
+    pub said: String,
+    /// What the command actually said, where a command said anything.
+    pub detail: Option<String>,
+}
+
+impl StepOutcome {
+    fn went(step: Step, said: impl Into<String>) -> Self {
+        Self {
+            step,
+            ok: true,
+            said: said.into(),
+            detail: None,
+        }
+    }
+
+    /// A failed step, with the engine's own words kept behind the sentence.
+    fn stopped(step: Step, output: &str) -> Self {
+        let problem = crate::problem::Problem::with(explain_machine_error(output), output);
+        Self {
+            step,
+            ok: false,
+            said: problem.said,
+            detail: problem.detail,
+        }
+    }
+
+    /// This step's failure, for a caller that has to return one.
+    pub fn problem(&self) -> crate::problem::Problem {
+        let mut problem = crate::problem::Problem::plain(self.said.clone());
+        problem.detail = self.detail.clone();
+        problem
+    }
+}
+
+/// The name of the machine this app owns.
+///
+/// Its own, not `podman-machine-default`: somebody may already have a machine with their own work
+/// in it, and an installer that reconfigures or deletes it has taken something that was not
+/// offered.
+pub const MACHINE: &str = "openbot";
+
+const USER_MODE_NETWORKING_FLAG: &str = "--user-mode-networking=true";
+const ROOTFUL_FLAG: &str = "--rootful";
+const HOST_GATEWAY_CONFIG: &str = ".config/containers/containers.conf.d/90-openbot-host.conf";
+/// Where a rootful engine reads the same setting. Root's own `~/.config` is not read by rootful
+/// Podman, and the API service a rootful machine runs is the system one, not a user unit.
+const ROOTFUL_HOST_GATEWAY_CONFIG: &str = "/etc/containers/containers.conf.d/90-openbot-host.conf";
+
+/// The connection that reaches a machine's engine in the mode the machine runs in.
+///
+/// `podman machine init` makes two connections for every machine, whatever its mode: `<name>`,
+/// which logs in as the machine's user and reaches the rootless engine, and `<name>-root`, which
+/// reaches the rootful one. The machine's own mode decides only which of the two is the default,
+/// which socket `/var/run/docker.sock` is inside it, and which API it forwards to this computer.
+/// Addressing a rootful machine by its bare name would put OpenBot's containers in the rootless
+/// engine beside a rootful one, with the supervisor mounting a socket it cannot open. The one
+/// exception is an OpenBot that already lives there (see `connection_keeping_openbot`).
+pub fn connection_for(machine: &str, rootful: bool) -> String {
+    if rootful {
+        format!("{machine}-root")
+    } else {
+        machine.to_string()
+    }
+}
+
+/// The connection to address a running machine through: the one for its mode, unless OpenBot's
+/// database is only in the other one's storage.
+///
+/// The two engines in one machine keep separate containers and volumes. Releases up to 0.2.0
+/// reached every machine by its bare name, so an OpenBot that adopted somebody's rootful machine,
+/// or whose own machine was switched to rootful since, has its database in the rootless engine's
+/// storage. Moving it to `<name>-root` would open it on an empty database with the old one
+/// unreachable beside it, so it stays where it is. Only a rootful machine is asked: a rootless one
+/// was always reached by its bare name.
+fn connection_keeping_openbot(
+    machine: &str,
+    rootful: bool,
+    holds_openbot: impl Fn(&str) -> bool,
+) -> String {
+    let own = connection_for(machine, rootful);
+    if rootful && !holds_openbot(&own) && holds_openbot(machine) {
+        return machine.to_string();
+    }
+    own
+}
+
+/// Whether OpenBot's database volume is in the engine behind `connection`.
+///
+/// By Compose's own label for the volume rather than by its full name, which carries the
+/// deployment folder's name. Any project's `postgres-data` counts: a false yes keeps the
+/// connection a release up to 0.2.0 would have used, and a false no is the one that loses data.
+fn holds_openbot(connection: &str) -> bool {
+    podman(&[
+        "--connection",
+        connection,
+        "volume",
+        "ls",
+        "--quiet",
+        "--filter",
+        "label=com.docker.compose.volume=postgres-data",
+    ])
+    .is_ok_and(|listing| !listing.is_empty())
+}
+
+/// The machine a connection belongs to, by the naming `connection_for` describes.
+pub(crate) fn machine_of(connection: &str) -> &str {
+    connection.strip_suffix("-root").unwrap_or(connection)
+}
+
+/// What `podman machine inspect` says about one machine that matters here.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct MachineFacts {
+    /// `None` when inspect did not say, which no supported Podman does.
+    pub rootful: Option<bool>,
+    /// The engine API this machine forwards to this computer: a Unix socket on macOS, a named pipe
+    /// on Windows, as a `unix://` or `npipe://` address.
+    pub api: Option<String>,
+}
+
+fn machine_facts(listing: &str, machine: &str) -> Result<MachineFacts, String> {
+    let machines: Vec<Value> = serde_json::from_str(listing)
+        .map_err(|error| format!("could not read podman machine inspect JSON: {error}"))?;
+    let found = machines
+        .iter()
+        .find(|entry| entry.get("Name").and_then(Value::as_str) == Some(machine))
+        .ok_or_else(|| format!("podman machine inspect did not return {machine}"))?;
+    let path = |key: &str| {
+        found
+            .pointer(&format!("/ConnectionInfo/{key}/Path"))
+            .and_then(Value::as_str)
+            .filter(|path| !path.is_empty())
+    };
+    // The pipe first: Windows reports a pipe, and a socket path beside it is not one this
+    // computer can open.
+    let api = path("PodmanPipe")
+        .map(pipe_address)
+        .or_else(|| path("PodmanSocket").map(|socket| format!("unix://{socket}")));
+    Ok(MachineFacts {
+        rootful: found.get("Rootful").and_then(Value::as_bool),
+        api,
+    })
+}
+
+/// `\\.\pipe\podman-openbot` as the `npipe:////./pipe/podman-openbot` that Docker clients, k3d and
+/// the Intelligence CLI read.
+fn pipe_address(pipe: &str) -> String {
+    format!("npipe://{}", pipe.replace('\\', "/"))
+}
+
+/// What the machine behind a Podman connection is, or why that could not be found.
+///
+/// A connection that is not a machine's (a remote host somebody added) answers with an error, and
+/// the caller then leaves the engine to find its own way.
+pub fn machine_behind(connection: &str) -> Result<MachineFacts, String> {
+    let machine = machine_of(connection);
+    machine_facts(&podman(&["machine", "inspect", machine])?, machine)
+}
+
+/// The connection for a machine found by name, in the mode it runs in, or where its OpenBot
+/// already is (see `connection_keeping_openbot`).
+///
+/// A machine that cannot be inspected keeps its bare name, which is how it was addressed before
+/// machines were rootful.
+pub fn connection_of_machine(machine: &str) -> String {
+    let rootful = podman(&["machine", "inspect", machine])
+        .and_then(|listing| machine_facts(&listing, machine))
+        .ok()
+        .and_then(|facts| facts.rootful)
+        .unwrap_or(false);
+    connection_keeping_openbot(machine, rootful, holds_openbot)
+}
+
+pub(crate) fn podman(args: &[&str]) -> Result<String, String> {
+    podman_with(args, || {
+        crate::engine::tool(Engine::Podman).args(args).output()
+    })
+}
+
+fn podman_with(
+    args: &[&str],
+    run: impl FnOnce() -> std::io::Result<std::process::Output>,
+) -> Result<String, String> {
+    // Resolved, not named: right after OpenBot installs it, `podman` is not yet on this process's
+    // PATH. See the PATH rule in `engine.rs`.
+    let output = run().map_err(|error| format!("could not run podman: {error}"))?;
+    if output.status.success() {
+        return Ok(String::from_utf8_lossy(&output.stdout).trim().to_string());
+    }
+    Err(command_failure("podman", args, &output))
+}
+
+fn command_failure(binary: &str, args: &[&str], output: &std::process::Output) -> String {
+    let status = output.status.code().map_or_else(
+        || "terminated by signal".to_string(),
+        |code| code.to_string(),
+    );
+    let stdout = command_said(&output.stdout);
+    let stderr = command_said(&output.stderr);
+    let command = std::iter::once(binary)
+        .chain(args.iter().copied())
+        .collect::<Vec<_>>()
+        .join(" ");
+    match (stdout.trim().is_empty(), stderr.trim().is_empty()) {
+        (true, true) => format!("{command} exited with status {status}"),
+        (false, true) => format!("{command} exited with status {status}; stdout: {stdout}"),
+        (true, false) => format!("{command} exited with status {status}; stderr: {stderr}"),
+        (false, false) => {
+            format!("{command} exited with status {status}; stdout: {stdout}; stderr: {stderr}")
+        }
+    }
+}
+
+fn machine_exists_with(run: impl FnOnce() -> Result<String, String>) -> Result<bool, String> {
+    #[derive(Deserialize)]
+    struct ListedMachine {
+        #[serde(rename = "Name")]
+        name: String,
+    }
+
+    let listing = run()?;
+    let machines: Vec<ListedMachine> = serde_json::from_str(&listing).map_err(|error| {
+        format!("could not read podman machine list JSON: {error}; stdout: {listing}")
+    })?;
+    Ok(machines.iter().any(|machine| machine.name == MACHINE))
+}
+
+/// Does this app's machine already exist?
+pub fn machine_exists() -> Result<bool, String> {
+    // --quiet still uses Podman's human format, which appends '*' to the default machine's name.
+    // JSON preserves the raw Name, independently of whether the machine is running or default.
+    machine_exists_with(|| podman(&["machine", "list", "--format", "json"]))
+}
+
+/// Create the machine.
+///
+/// No `--provider`: `applehv` has been the default on Apple silicon since Podman 6.1, and pinning it
+/// asks for what you already get. The libkrun bind-mount trouble that the pin was written for
+/// belonged to 5.7, where libkrun was the default.
+///
+/// `--rootful`, for local Intelligence: see the module comment.
+///
+/// AN EXISTING MACHINE IS NEVER SWITCHED TO ROOTFUL, OURS INCLUDED. `podman machine set --rootful`
+/// would do it, on a stopped machine, which is the person's to stop. A rootless machine keeps its
+/// containers and volumes in the rootless engine's storage, and the rootful engine in the same VM
+/// does not see them. Releases up to 0.2.0 created this machine rootless, so "ours" is not
+/// "empty". A rootless machine is left as it is and OpenBot keeps running on it; local
+/// Intelligence then declines to start there with a sentence that names the switch (see
+/// `local_eval::Failure::RootlessPodman`). After the switch OpenBot stays in the rootless storage
+/// its database is in (see `connection_keeping_openbot`), and Intelligence runs on the rootful
+/// engine of the same machine.
+pub fn create_machine(cpus: u32, memory_mib: u32, disk_gib: u32) -> StepOutcome {
+    create_machine_with(cpus, memory_mib, disk_gib, machine_exists, podman)
+}
+
+fn create_machine_with(
+    cpus: u32,
+    memory_mib: u32,
+    disk_gib: u32,
+    exists: impl FnOnce() -> Result<bool, String>,
+    mut run: impl FnMut(&[&str]) -> Result<String, String>,
+) -> StepOutcome {
+    match exists() {
+        Ok(true) => {
+            return StepOutcome::went(Step::CreateMachine, format!("{MACHINE} already exists."));
+        }
+        Ok(false) => {}
+        Err(error) => return StepOutcome::stopped(Step::CreateMachine, &error),
+    }
+    let args = create_machine_args(cpus, memory_mib, disk_gib, cfg!(target_os = "windows"));
+    let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
+    match run(&refs) {
+        Ok(_) => StepOutcome::went(Step::CreateMachine, format!("{MACHINE} created.")),
+        Err(error) => StepOutcome::stopped(Step::CreateMachine, &error),
+    }
+}
+
+fn create_machine_args(
+    cpus: u32,
+    memory_mib: u32,
+    disk_gib: u32,
+    target_is_windows: bool,
+) -> Vec<String> {
+    let mut args = vec![
+        "machine".to_string(),
+        "init".to_string(),
+        MACHINE.to_string(),
+        "--cpus".to_string(),
+        cpus.to_string(),
+        "--memory".to_string(),
+        memory_mib.to_string(),
+        "--disk-size".to_string(),
+        disk_gib.to_string(),
+        ROOTFUL_FLAG.to_string(),
+    ];
+    if target_is_windows {
+        args.push(USER_MODE_NETWORKING_FLAG.to_string());
+    }
+    args
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct MachineNetworking {
+    state: String,
+    user_mode: bool,
+    /// Decides where the host-gateway setting is written. Absent reads as rootless, which is what
+    /// every machine was before this app created them rootful.
+    rootful: bool,
+}
+
+/// Answers with the machine's networking on Windows, where the gateway is configured after start,
+/// and with nothing elsewhere.
+fn prepare_user_mode_networking_before_start(
+    run: &mut impl FnMut(&[&str]) -> Result<String, String>,
+    target_is_windows: bool,
+) -> Result<Option<MachineNetworking>, String> {
+    if !target_is_windows {
+        return Ok(None);
+    }
+
+    let listing = run(&["machine", "inspect", MACHINE])?;
+    let networking = owned_machine_networking(&listing)?;
+    if networking.state.eq_ignore_ascii_case("running") && !networking.user_mode {
+        return Err(format!(
+            "{MACHINE} is already running without Podman user-mode networking. Stop the Turno engine machine and start Turno again so host callbacks can be configured."
+        ));
+    }
+    if networking.state.eq_ignore_ascii_case("stopped") && !networking.user_mode {
+        run(&["machine", "set", USER_MODE_NETWORKING_FLAG, MACHINE])?;
+    }
+    Ok(Some(networking))
+}
+
+fn owned_machine_networking(listing: &str) -> Result<MachineNetworking, String> {
+    let machines: Vec<Value> = serde_json::from_str(listing)
+        .map_err(|error| format!("could not inspect {MACHINE} networking: {error}"))?;
+    let machine = machines
+        .iter()
+        .find(|machine| machine.get("Name").and_then(Value::as_str) == Some(MACHINE))
+        .ok_or_else(|| format!("podman machine inspect did not return {MACHINE}"))?;
+    let state = machine
+        .get("State")
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("podman machine inspect did not include {MACHINE} state"))?
+        .to_string();
+    let user_mode = machine
+        .get("UserModeNetworking")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| {
+            format!("podman machine inspect did not include {MACHINE} user-mode networking")
+        })?;
+    let rootful = machine
+        .get("Rootful")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    Ok(MachineNetworking {
+        state,
+        user_mode,
+        rootful,
+    })
+}
+
+fn configure_host_gateway_after_start(
+    run: &mut impl FnMut(&[&str]) -> Result<String, String>,
+    target_is_windows: bool,
+    rootful: bool,
+) -> Result<(), String> {
+    if !target_is_windows {
+        return Ok(());
+    }
+
+    let resolved = run(&[
+        "machine",
+        "ssh",
+        MACHINE,
+        "getent",
+        "ahostsv4",
+        "host.containers.internal",
+    ])?;
+    let ip = first_valid_host_gateway_ip(&resolved)?;
+    let script = if rootful {
+        rootful_host_gateway_config_script(ip)
+    } else {
+        host_gateway_config_script(ip)
+    };
+    run(&["machine", "ssh", MACHINE, &script]).map(|_| ())
+}
+
+fn configure_owned_windows_podman_for_compose(
+    address: &Address,
+    mut run: impl FnMut(&[&str]) -> Result<String, String>,
+    target_is_windows: bool,
+) -> Result<(), String> {
+    if !owned_windows_podman_address(address, target_is_windows) {
+        return Ok(());
+    }
+    let listing = run(&["machine", "inspect", MACHINE])?;
+    let networking = owned_machine_networking(&listing)?;
+    if !networking.user_mode {
+        return Err(format!(
+            "{MACHINE} is running without Podman user-mode networking. Stop the Turno engine machine and start Turno again so host callbacks can be configured."
+        ));
+    }
+    configure_host_gateway_after_start(&mut run, true, networking.rootful)
+}
+
+/// Run before Compose even when an existing engine skipped the install/start steps.
+pub fn prepare_for_compose(address: &Address) -> Result<(), String> {
+    configure_owned_windows_podman_for_compose(address, podman, cfg!(target_os = "windows"))
+}
+
+fn owned_windows_podman_address(address: &Address, target_is_windows: bool) -> bool {
+    target_is_windows
+        && address.engine == Engine::Podman
+        && address
+            .connection
+            .as_deref()
+            .is_some_and(|connection| machine_of(connection) == MACHINE)
+}
+
+fn first_valid_host_gateway_ip(raw: &str) -> Result<Ipv4Addr, String> {
+    for field in raw.split_whitespace() {
+        if let Ok(ip) = field.parse::<Ipv4Addr>() {
+            return validate_host_gateway_ip(ip);
+        }
+    }
+    Err(format!(
+        "could not resolve host.containers.internal in the {MACHINE} VM as IPv4"
+    ))
+}
+
+fn validate_host_gateway_ip(ip: Ipv4Addr) -> Result<Ipv4Addr, String> {
+    if ip.is_unspecified() || ip.is_loopback() {
+        return Err(format!(
+            "resolved host.containers.internal in the {MACHINE} VM to unusable address {ip}"
+        ));
+    }
+    Ok(ip)
+}
+
+fn host_gateway_config_script(ip: Ipv4Addr) -> String {
+    format!(
+        "set -e; \
+         mkdir -p \"$HOME/.config/containers/containers.conf.d\"; \
+         target=\"$HOME/{HOST_GATEWAY_CONFIG}\"; \
+         tmp=\"$target.tmp\"; \
+         cat > \"$tmp\" <<'EOF'\n[containers]\nhost_containers_internal_ip=\"{ip}\"\nEOF\n\
+         if [ -f \"$target\" ] && cmp -s \"$tmp\" \"$target\"; then \
+           rm \"$tmp\"; \
+         else \
+           mv \"$tmp\" \"$target\"; \
+           systemctl --user try-restart podman.service; \
+         fi"
+    )
+}
+
+/// The same setting for a rootful machine: in the system's configuration, and the system's API
+/// service restarted.
+///
+/// Through `sudo`, which is a no-op for root and passwordless for the machine's own user, so the
+/// script does not depend on which of the two `podman machine ssh` logs in as.
+fn rootful_host_gateway_config_script(ip: Ipv4Addr) -> String {
+    format!(
+        "set -e; \
+         target=\"{ROOTFUL_HOST_GATEWAY_CONFIG}\"; \
+         tmp=\"$(mktemp)\"; \
+         cat > \"$tmp\" <<'EOF'\n[containers]\nhost_containers_internal_ip=\"{ip}\"\nEOF\n\
+         if sudo test -f \"$target\" && sudo cmp -s \"$tmp\" \"$target\"; then \
+           rm \"$tmp\"; \
+         else \
+           sudo mkdir -p \"$(dirname \"$target\")\"; \
+           sudo install -m 0644 \"$tmp\" \"$target\"; \
+           rm \"$tmp\"; \
+           sudo systemctl try-restart podman.service; \
+         fi"
+    )
+}
+
+fn start_machine_with(
+    mut run: impl FnMut(&[&str]) -> Result<String, String>,
+    target_is_windows: bool,
+) -> StepOutcome {
+    let rootful = match prepare_user_mode_networking_before_start(&mut run, target_is_windows) {
+        Ok(networking) => networking.is_some_and(|networking| networking.rootful),
+        Err(error) => return StepOutcome::stopped(Step::StartMachine, &error),
+    };
+    let started = match run(&["machine", "start", MACHINE]) {
+        Ok(_) => format!("{MACHINE} started."),
+        Err(error) if error.contains("already running") => {
+            match answers_over_ssh(&mut run, rootful) {
+                Ok(()) => format!("{MACHINE} was already running."),
+                Err(why) => {
+                    log::warn!(
+                        "[engine] {MACHINE} says it is running, but its engine does not answer \
+                         ({why}); stopping it and starting it again"
+                    );
+                    if let Err(error) = run(&["machine", "stop", MACHINE]) {
+                        return StepOutcome::stopped(Step::StartMachine, &error);
+                    }
+                    let again = run(&["machine", "start", MACHINE]);
+                    if let Err(error) = again {
+                        return StepOutcome::stopped(Step::StartMachine, &error);
+                    }
+                    format!("{MACHINE} was running but not answering, so it was started again.")
+                }
+            }
+        }
+        Err(error) => return StepOutcome::stopped(Step::StartMachine, &error),
+    };
+    if let Err(error) = configure_host_gateway_after_start(&mut run, target_is_windows, rootful) {
+        return StepOutcome::stopped(Step::StartMachine, &error);
+    }
+    StepOutcome::went(Step::StartMachine, started)
+}
+
+/**
+OpenBot's machine's engine answers over `podman`'s own connection, or why not.
+
+A machine can say it is running while nothing reaches it: on the EC2 Mac, with `gvproxy` gone, the
+VM kept running, `podman machine start` refused it as already running, and every Start and Retry
+stopped at once at "The software OpenBot runs on isn't running" until the machine was stopped by
+hand. Only stopping it and starting it again brings its forwarding back (see `running_machines`).
+*/
+fn answers_over_ssh(
+    run: &mut impl FnMut(&[&str]) -> Result<String, String>,
+    rootful: bool,
+) -> Result<(), String> {
+    let connection = connection_for(MACHINE, rootful);
+    let answer = run(&[
+        "--connection",
+        &connection,
+        "version",
+        "--format",
+        "{{.Server.APIVersion}}",
+    ])?;
+    if answer.trim().is_empty() {
+        return Err(format!("{connection} gave no server version"));
+    }
+    Ok(())
+}
+
+pub fn start_machine() -> StepOutcome {
+    start_machine_with(podman, cfg!(target_os = "windows"))
+}
+
+/// Turn Podman's own words into an instruction, where we know one.
+///
+/// Every string matched here was produced by a real failure on a real machine during S2. A person
+/// reading "exit status 0xffffffff" learns nothing; a person reading "Windows needs restarting"
+/// knows what to do next.
+///
+/// In the person's words, with what to do. Podman's own words stay behind the sentence, in the
+/// failure's detail and the logs; a failure nobody has explained here says so plainly rather than
+/// putting them on the screen.
+fn explain_machine_error(error: &str) -> String {
+    if error.contains("WSL_E_LOCAL_SYSTEM_NOT_SUPPORTED") {
+        return "Turno was opened as an administrator, and this step can't run that way. Quit \
+                Turno and open it again normally."
+            .into();
+    }
+    if error.contains("WSL_E_WSL_OPTIONAL_COMPONENT_REQUIRED") {
+        return "Windows needs a restart to finish turning on a feature Turno needs. Restart \
+                Windows, then open Turno again."
+            .into();
+    }
+    if error.contains("without Podman user-mode networking") {
+        return "Turno needs to restart the software it runs on, and can't while it runs. Quit \
+                Turno, restart your computer, then open Turno again."
+            .into();
+    }
+    if error.contains("not enough space") || error.contains("no space left") {
+        return "There isn't enough disk space to prepare this computer for Turno. Free up \
+                some space, then try again."
+            .into();
+    }
+    "Turno couldn't prepare this computer to run it. Try again.".into()
+}
+
+/// How to reach the machine this app just started.
+///
+/// Always by name. The default connection belongs to whoever set it, and after `machine init` it is
+/// usually still pointing somewhere else. The rootful connection for the rootful machine this app
+/// creates; the bare name for one an earlier release created rootless (see `create_machine`), and
+/// for one switched to rootful since whose database is still in the rootless storage.
+pub fn address() -> Address {
+    address_with(|| podman(&["machine", "inspect", MACHINE]), holds_openbot)
+}
+
+fn address_with(
+    inspect: impl FnOnce() -> Result<String, String>,
+    holds_openbot: impl Fn(&str) -> bool,
+) -> Address {
+    // Unknown reads as rootful: that is how this app creates the machine, and a machine that cannot
+    // be inspected is not going to answer on either connection.
+    let rootful = inspect()
+        .and_then(|listing| machine_facts(&listing, MACHINE))
+        .ok()
+        .and_then(|facts| facts.rootful)
+        .unwrap_or(true);
+    Address::new(
+        Engine::Podman,
+        Some(connection_keeping_openbot(MACHINE, rootful, holds_openbot)),
+    )
+}
+
+/// The gate before Compose is touched.
+///
+/// A process that answers is not a process holding the current configuration, so this asks the
+/// engine for its server version rather than whether a binary exists.
+pub fn health_gate(address: &Address) -> StepOutcome {
+    let binary = address.engine.binary();
+    let output = address
+        .command()
+        .args(["version", "--format", "{{.Server.APIVersion}}"])
+        .output();
+    match output {
+        Ok(out) if out.status.success() && !out.stdout.is_empty() => {
+            if let Err(error) = configure_owned_windows_podman_for_compose(
+                address,
+                podman,
+                cfg!(target_os = "windows"),
+            ) {
+                return StepOutcome::stopped(Step::HealthGate, &error);
+            }
+            // An engine that answers is not an engine that can raise the stack. Asked here, where
+            // there is a sentence to put it in, rather than left to Compose to discover.
+            if !address.composes() {
+                return StepOutcome {
+                    step: Step::HealthGate,
+                    ok: false,
+                    said: missing_compose(binary),
+                    detail: None,
+                };
+            }
+            StepOutcome::went(
+                Step::HealthGate,
+                format!("engine API {}", String::from_utf8_lossy(&out.stdout).trim()),
+            )
+        }
+        // The engine ran and refused. Its words are the evidence, and the sentence in front of
+        // them is chosen from what they say.
+        Ok(out) => StepOutcome::stopped(
+            Step::HealthGate,
+            &command_failure(
+                binary,
+                &["version", "--format", "{{.Server.APIVersion}}"],
+                &out,
+            ),
+        ),
+        Err(error) => StepOutcome::stopped(
+            Step::HealthGate,
+            &format!("{binary} could not be run: {error}"),
+        ),
+    }
+}
+
+/// What to install, named, rather than seven errors about a file that is not there.
+///
+/// A last resort, not the plan: OpenBot installs a Compose provider itself, so somebody only reads
+/// this when that copy is missing or is not being found. The restart comes first for that reason,
+/// and the platform's own instruction is behind it.
+///
+/// Compose v2 rather than `podman-compose`: v2 is what the stack was tested against, and it is what
+/// reads the healthchecks and `depends_on` conditions in `docker-compose.yml`. `podman-compose` is
+/// a separate reimplementation with its own coverage of those, and choosing it here would mean
+/// shipping a deployment nobody has run.
+pub fn missing_compose(_binary: &str) -> String {
+    // Named per platform, because the generic sentence sent a Windows install looking for a
+    // package manager it does not have. Podman ships no Compose provider on Windows either, which
+    // was measured rather than assumed: a fresh Podman 6.1.1 there stops at exactly this gate.
+    let install = if cfg!(target_os = "linux") {
+        "Install Compose v2: `sudo apt install docker-compose-v2` on Debian or Ubuntu, or \
+         `sudo dnf install docker-compose` on Fedora."
+    } else if cfg!(target_os = "windows") {
+        "Install Compose v2: either install Docker Desktop, or download `docker-compose` from \
+         github.com/docker/compose/releases and put it in a folder on your PATH."
+    } else {
+        "Install Compose v2: `brew install docker-compose`, or install Docker Desktop, and make \
+         sure `docker-compose` is on PATH."
+    };
+    // Which engine has no Compose is for the logs, which name it: the sentence says what to do.
+    format!(
+        "Turno is missing a piece it needs to start its software. Quit Turno, open it again \
+         and try again. If this comes back: {install}"
+    )
+}
+
+/// Where a downloaded installer is kept, so a failed run can be retried without downloading again.
+pub fn download_dir(cache: &Path) -> std::path::PathBuf {
+    cache.join("openbot-engine")
+}
+
+/*
+ * A MACHINE WHOSE API HAS GONE, AND HOW IT COMES BACK.
+ *
+ * `podman` reaches a machine over SSH. Compose does not: `podman compose` sets `DOCKER_HOST` to the
+ * machine's own Docker API, the named pipe on Windows and the socket on macOS that `machine inspect`
+ * names (Podman's `cmd/podman/compose.go`, `composeDockerHost`, and `getMachineConn`, which ends in
+ * `extractConnectionString`). So a machine can answer `podman` while every pull and every Compose
+ * call fails, which is what a live Windows run found: Podman's 6.1.1 MSI, run over 5.8.9, stopped
+ * the person's own machine's `win-sshproxy.exe` and left the machine running. Pulls then failed at
+ * "failed to connect to the docker API at npipe:////./pipe/podman-machine-default".
+ *
+ * Nothing but `podman machine start` starts that proxy (`WSLStubber.PostStartNetworking`, which
+ * calls `machine.LaunchWinProxy`), and a machine that is already running refuses to start ("unable to
+ * start: already running", `shim.Start`). `machine stop` carries on past a proxy that is already gone
+ * (`WSLStubber.StopVM` only warns). So the way back is to stop the machine and start it again. On a
+ * Mac the API socket is `gvproxy`'s, which `machine start` starts in the same way.
+ *
+ * Stopping a machine stops the containers in it, the person's own included. The ones that were
+ * running are started again with it, so the machine comes back as it was.
+ */
+
+/// The machines running now, by name: OpenBot's and the person's own alike.
+pub fn running_machines() -> Result<Vec<String>, String> {
+    running_in(&podman(&["machine", "list", "--format", "json"])?)
+}
+
+pub(crate) fn running_in(listing: &str) -> Result<Vec<String>, String> {
+    #[derive(Deserialize)]
+    struct Listed {
+        #[serde(rename = "Name")]
+        name: String,
+        #[serde(rename = "Running", default)]
+        running: bool,
+    }
+    let machines: Vec<Listed> = serde_json::from_str(listing).map_err(|error| {
+        format!("could not read podman machine list JSON: {error}; stdout: {listing}")
+    })?;
+    Ok(machines
+        .into_iter()
+        .filter(|machine| machine.running)
+        .map(|machine| machine.name)
+        .collect())
+}
+
+/// The containers running in a machine, by connection, to start again after it restarts.
+///
+/// Both of its connections: a machine has a rootless engine and a rootful one (see
+/// `connection_for`), and somebody's containers may be in either.
+pub type Containers = Vec<(String, Vec<String>)>;
+
+/// The containers running in the machine `name` now. Asked over SSH, which still answers when the
+/// machine's API has gone.
+pub fn running_containers(name: &str) -> Containers {
+    running_containers_with(&mut podman, name)
+}
+
+/// `running_containers`, asked through `run`.
+pub(crate) fn running_containers_with(
+    run: &mut impl FnMut(&[&str]) -> Result<String, String>,
+    name: &str,
+) -> Containers {
+    [connection_for(name, false), connection_for(name, true)]
+        .into_iter()
+        .filter_map(|connection| {
+            let ids = run(&["--connection", &connection, "ps", "--quiet"]).ok()?;
+            let ids: Vec<String> = ids.lines().map(str::to_string).collect();
+            (!ids.is_empty()).then_some((connection, ids))
+        })
+        .collect()
+}
+
+/// Stop the machine `name`.
+pub fn stop_machine_named(name: &str) -> Result<(), String> {
+    podman(&["machine", "stop", name]).map(|_| ())
+}
+
+/// Start the machine `name`, then the containers that were running in it.
+///
+/// OpenBot's own machine starts as `start_machine` starts it, which also sets up its networking. A
+/// container that will not start again is the log's: the machine and its API are what OpenBot
+/// needs, and the person's container is still there to start.
+pub fn start_machine_named(name: &str, containers: &Containers) -> Result<(), String> {
+    if name == MACHINE {
+        let started = start_machine();
+        if !started.ok {
+            return Err(started.detail.unwrap_or(started.said));
+        }
+    } else {
+        match podman(&["machine", "start", name]) {
+            Ok(_) => {}
+            Err(error) if error.contains("already running") => {}
+            Err(error) => return Err(error),
+        }
+    }
+    start_containers_with(&mut podman, containers);
+    Ok(())
+}
+
+/// The containers that were running in a machine, started again once it is back, through `run`.
+pub(crate) fn start_containers_with(
+    run: &mut impl FnMut(&[&str]) -> Result<String, String>,
+    containers: &Containers,
+) {
+    for (connection, ids) in containers {
+        let mut args = vec!["--connection", connection.as_str(), "start"];
+        args.extend(ids.iter().map(String::as_str));
+        match run(&args) {
+            Ok(_) => log::info!(
+                "[engine] started {} container(s) on {connection} again",
+                ids.len()
+            ),
+            Err(error) => log::warn!("[engine] could not start containers again: {error}"),
+        }
+    }
+}
+
+/// The machine `name` is running and its Docker API answers, or why not.
+pub fn machine_api_answers(name: &str) -> Result<(), String> {
+    api_answers_in(&podman(&["machine", "inspect", name])?, name, ping_api)
+}
+
+/// The engine at `address` answers, and so does the Docker API Compose will use through it, or why
+/// not. Only a Podman machine has an API of its own to ask; anything else is asked as before.
+pub fn engine_answers(address: &Address) -> Result<(), String> {
+    engine_answers_with(
+        address,
+        Address::responds,
+        Address::pin,
+        |machine| podman(&["machine", "inspect", machine]),
+        ping_api,
+    )
+}
+
+/**
+The Podman machine `address` reaches, by name.
+
+Through its own connection, or else through the default one, named as `Address::pin` names it.
+Detection asks Podman's default connection first and keeps no name for it, so a person's own
+`podman-machine-default`, found that way, came with none, and its API was never asked: on a live
+Windows run a relaunch with that machine's pipe gone checked nothing and failed at the back end.
+*/
+pub fn machine_reached(address: &Address) -> Option<String> {
+    connection_reached(address, Address::pin).map(|connection| machine_of(&connection).to_string())
+}
+
+fn connection_reached(
+    address: &Address,
+    pin: impl FnOnce(&Address) -> Result<Address, String>,
+) -> Option<String> {
+    if address.engine != Engine::Podman {
+        return None;
+    }
+    address
+        .connection
+        .clone()
+        .or_else(|| pin(address).ok().and_then(|pinned| pinned.connection))
+}
+
+fn engine_answers_with(
+    address: &Address,
+    responds: impl FnOnce(&Address) -> bool,
+    pin: impl FnOnce(&Address) -> Result<Address, String>,
+    inspect: impl FnOnce(&str) -> Result<String, String>,
+    ping: impl FnOnce(&str) -> Result<(), String>,
+) -> Result<(), String> {
+    if !responds(address) {
+        return Err(format!(
+            "{} does not answer on {}",
+            address.engine.binary(),
+            address
+                .connection
+                .as_deref()
+                .unwrap_or("its default connection")
+        ));
+    }
+    // Docker, or a Podman reached through a URL, has no machine of its own to ask.
+    let Some(connection) = connection_reached(address, pin) else {
+        return Ok(());
+    };
+    let machine = machine_of(&connection);
+    match inspect(machine) {
+        Ok(listing) => api_answers_in(&listing, machine, ping),
+        // Not a machine's connection (a remote host somebody added): there is no API of its own.
+        Err(_) => Ok(()),
+    }
+}
+
+fn api_answers_in(
+    listing: &str,
+    machine: &str,
+    ping: impl FnOnce(&str) -> Result<(), String>,
+) -> Result<(), String> {
+    let machines: Vec<Value> = serde_json::from_str(listing)
+        .map_err(|error| format!("could not read podman machine inspect JSON: {error}"))?;
+    // A machine inspect does not list is not one OpenBot knows to be broken: nothing is restarted
+    // on a guess.
+    if !machines
+        .iter()
+        .any(|entry| entry.get("Name").and_then(Value::as_str) == Some(machine))
+    {
+        return Ok(());
+    }
+    if let Some(state) = machine_state(listing, machine)? {
+        if !state.eq_ignore_ascii_case("running") {
+            return Err(format!("{machine} is {state}"));
+        }
+    }
+    match machine_facts(listing, machine)?.api {
+        Some(api) => ping(&api),
+        // An API inspect does not name is not one OpenBot can ask, nor one Compose can find.
+        None => Ok(()),
+    }
+}
+
+/// The machine `name`'s state as `podman machine inspect` says it ("running", "stopped",
+/// "starting"), or None when inspect does not list it or says none.
+pub fn machine_state_named(name: &str) -> Result<Option<String>, String> {
+    machine_state(&podman(&["machine", "inspect", name])?, name)
+}
+
+pub fn machine_state(listing: &str, machine: &str) -> Result<Option<String>, String> {
+    let machines: Vec<Value> = serde_json::from_str(listing)
+        .map_err(|error| format!("could not read podman machine inspect JSON: {error}"))?;
+    Ok(machines
+        .iter()
+        .find(|entry| entry.get("Name").and_then(Value::as_str) == Some(machine))
+        .and_then(|entry| entry.get("State"))
+        .and_then(Value::as_str)
+        .map(str::to_string))
+}
+
+/// How long one `/_ping` has to be answered.
+const PING_WITHIN: std::time::Duration = std::time::Duration::from_secs(5);
+
+const PING: &[u8] = b"GET /_ping HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+
+/// Ask the Docker API at `api` (`unix://` or `npipe://`) for `/_ping`, as a Docker client does.
+///
+/// On a thread of its own: a named pipe opened as a file has no read timeout, and an API that
+/// accepts and never answers must not hold setup.
+pub fn ping_api(api: &str) -> Result<(), String> {
+    let (sent, answer) = std::sync::mpsc::channel();
+    let address = api.to_string();
+    std::thread::spawn(move || {
+        let _ = sent.send(ask_api(&address));
+    });
+    let status = answer.recv_timeout(PING_WITHIN).map_err(|_| {
+        format!(
+            "{api}: no answer to /_ping within {}s",
+            PING_WITHIN.as_secs()
+        )
+    })??;
+    if status.starts_with("HTTP/1.1 200 ") || status.starts_with("HTTP/1.0 200 ") {
+        Ok(())
+    } else {
+        Err(format!("{api}: /_ping answered \"{status}\""))
+    }
+}
+
+/// The status line the API at `api` answers `/_ping` with.
+fn ask_api(api: &str) -> Result<String, String> {
+    let failed = |error: std::io::Error| format!("{api}: {error}");
+    if let Some(path) = api.strip_prefix("unix://") {
+        return ask_socket(path).map_err(failed);
+    }
+    if let Some(pipe) = api.strip_prefix("npipe://") {
+        // `npipe:////./pipe/name` is `\\.\pipe\name`: see `pipe_address`.
+        return ask_pipe(&pipe.replace('/', "\\")).map_err(failed);
+    }
+    Err(format!("{api}: not an API address Turno can ask"))
+}
+
+#[cfg(unix)]
+fn ask_socket(path: &str) -> std::io::Result<String> {
+    let mut stream = std::os::unix::net::UnixStream::connect(path)?;
+    stream.set_read_timeout(Some(PING_WITHIN))?;
+    stream.set_write_timeout(Some(PING_WITHIN))?;
+    status_line(&mut stream)
+}
+
+#[cfg(not(unix))]
+fn ask_socket(_: &str) -> std::io::Result<String> {
+    Err(std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        "a Unix socket is not an API this computer opens",
+    ))
+}
+
+/// A named pipe, opened as Windows opens any file. ERROR_FILE_NOT_FOUND is the pipe gone.
+#[cfg(windows)]
+fn ask_pipe(path: &str) -> std::io::Result<String> {
+    let mut pipe = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)?;
+    status_line(&mut pipe)
+}
+
+#[cfg(not(windows))]
+fn ask_pipe(_: &str) -> std::io::Result<String> {
+    Err(std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        "a named pipe is not an API this computer opens",
+    ))
+}
+
+/// Send the ping, and read until the status line is in. The rest of the answer is not needed, so a
+/// server that keeps the connection open after it is not waited on.
+fn status_line(stream: &mut (impl std::io::Read + std::io::Write)) -> std::io::Result<String> {
+    stream.write_all(PING)?;
+    let mut said = Vec::new();
+    let mut chunk = [0u8; 512];
+    while !said.windows(2).any(|pair| pair == b"\r\n") && said.len() < 4096 {
+        let read = stream.read(&mut chunk)?;
+        if read == 0 {
+            break;
+        }
+        said.extend_from_slice(&chunk[..read]);
+    }
+    Ok(String::from_utf8_lossy(&said)
+        .lines()
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[cfg(unix)]
+    use crate::test_support::temp_root;
+
+    /// Whatever platform the tests run on, the sentence must not send somebody to a tool that
+    /// platform does not have. Windows measured this the hard way: the generic wording named a
+    /// PATH convention and nothing that would put anything on it.
+    #[test]
+    fn the_compose_instruction_suits_the_platform_it_is_shown_on() {
+        let said = missing_compose("podman");
+        if cfg!(target_os = "windows") {
+            assert!(said.contains("github.com/docker/compose"), "{said}");
+            assert!(!said.contains("apt"), "{said}");
+            assert!(!said.contains("brew"), "{said}");
+        } else if cfg!(target_os = "linux") {
+            assert!(said.contains("apt"), "{said}");
+        } else {
+            assert!(said.contains("brew"), "{said}");
+            assert!(!said.contains("apt"), "{said}");
+        }
+    }
+
+    #[test]
+    fn a_missing_compose_names_what_to_install_rather_than_what_was_not_found() {
+        let said = missing_compose("podman");
+        assert!(said.to_lowercase().contains("install"), "{said}");
+        // The engine's own answer names docker-compose, which reads as "install Docker" to
+        // somebody who chose Podman on purpose.
+        assert!(
+            !said.contains("7 errors"),
+            "the engine's own wording helps nobody: {said}"
+        );
+    }
+
+    #[cfg(unix)]
+    fn output(status: i32, stdout: &str, stderr: &str) -> std::process::Output {
+        use std::os::unix::process::ExitStatusExt;
+        std::process::Output {
+            status: std::process::ExitStatus::from_raw(status << 8),
+            stdout: stdout.as_bytes().to_vec(),
+            stderr: stderr.as_bytes().to_vec(),
+        }
+    }
+
+    fn machine_inspect(state: &str, user_mode: bool) -> String {
+        serde_json::json!([
+            {
+                "Name": "openbot",
+                "State": state,
+                "UserModeNetworking": user_mode
+            }
+        ])
+        .to_string()
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn failed_podman_commands_keep_status_stdout_and_stderr() {
+        let failure = podman_with(&["machine", "inspect", MACHINE], || {
+            Ok(output(125, "stdout diagnostic", "stderr diagnostic"))
+        })
+        .expect_err("nonzero podman must fail");
+
+        assert!(
+            failure.contains("podman machine inspect openbot"),
+            "{failure}"
+        );
+        assert!(failure.contains("status 125"), "{failure}");
+        assert!(failure.contains("stdout: stdout diagnostic"), "{failure}");
+        assert!(failure.contains("stderr: stderr diagnostic"), "{failure}");
+    }
+
+    #[test]
+    fn machine_existence_uses_exact_json_names() {
+        for (listing, expected) in [
+            (r#"[{"Name":"default"},{"Name":"openbot"}]"#, true),
+            (r#"[{"Name":"default"},{"Name":"openbot-old"}]"#, false),
+            ("[]", false),
+        ] {
+            assert_eq!(
+                machine_exists_with(|| Ok(listing.into())).unwrap(),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn existing_stopped_default_machine_is_not_initialized_again() {
+        // Podman 6.1.1 reports this stopped default machine as `openbot*` in --quiet output.
+        // JSON keeps its raw name and reports default/running state as separate fields.
+        let listing = r#"[{"Name":"openbot","Default":true,"Running":false,"VMType":"wsl"}]"#;
+        let mut init_called = false;
+        let result = create_machine_with(
+            2,
+            4096,
+            20,
+            || machine_exists_with(|| Ok(listing.into())),
+            |_args| {
+                init_called = true;
+                Err("machine openbot already exists".into())
+            },
+        );
+        assert!(
+            !init_called,
+            "existing stopped default machine was initialized again"
+        );
+        assert!(result.ok, "{result:?}");
+        assert_eq!(result.said, "openbot already exists.");
+    }
+
+    #[test]
+    fn machine_list_failures_stop_create_before_init() {
+        let mut init_called = false;
+        let result = create_machine_with(
+            2,
+            4096,
+            20,
+            || {
+                machine_exists_with(|| {
+                    Err("podman machine list exited with status 125; stdout: denied".into())
+                })
+            },
+            |_args| {
+                init_called = true;
+                Ok(String::new())
+            },
+        );
+
+        assert!(!init_called, "machine init must not run after list failure");
+        assert!(!result.ok);
+        assert_eq!(result.step, Step::CreateMachine);
+        assert!(
+            result
+                .detail
+                .as_deref()
+                .is_some_and(|detail| detail.contains("stdout: denied")),
+            "{result:?}"
+        );
+    }
+
+    #[test]
+    fn malformed_machine_list_stops_create_and_keeps_the_response() {
+        for listing in [
+            "openbot*",
+            "",
+            "{}",
+            "null",
+            r#"[{"Name":null}]"#,
+            r#"[{"Running":false}]"#,
+        ] {
+            let result = create_machine_with(
+                2,
+                4096,
+                20,
+                || machine_exists_with(|| Ok(listing.into())),
+                |_args| panic!("machine init must not run after malformed list output"),
+            );
+            assert!(!result.ok, "{result:?}");
+            let detail = result
+                .detail
+                .expect("malformed listing needs diagnostic detail");
+            assert!(
+                detail.contains("could not read podman machine list JSON"),
+                "{detail}"
+            );
+            assert!(detail.ends_with(&format!("stdout: {listing}")), "{detail}");
+        }
+    }
+
+    #[test]
+    fn absent_machine_creates_with_requested_resources() {
+        let mut captured = Vec::new();
+        let result = create_machine_with(
+            4,
+            8192,
+            64,
+            || Ok(false),
+            |args| {
+                captured = args.iter().map(|arg| (*arg).to_string()).collect();
+                Ok(String::new())
+            },
+        );
+
+        assert!(result.ok, "{result:?}");
+        assert_eq!(
+            captured,
+            create_machine_args(4, 8192, 64, cfg!(target_os = "windows"))
+        );
+    }
+
+    #[test]
+    fn windows_machine_init_enables_user_mode_networking() {
+        assert_eq!(
+            create_machine_args(4, 8192, 64, true),
+            [
+                "machine",
+                "init",
+                "openbot",
+                "--cpus",
+                "4",
+                "--memory",
+                "8192",
+                "--disk-size",
+                "64",
+                "--rootful",
+                "--user-mode-networking=true"
+            ]
+        );
+    }
+
+    /// Local Intelligence's k3d needs a rootful engine, on macOS as on Windows.
+    #[test]
+    fn the_machine_is_created_rootful_on_every_platform() {
+        for windows in [false, true] {
+            let args = create_machine_args(4, 6144, 60, windows);
+            assert!(args.iter().any(|arg| arg == "--rootful"), "{args:?}");
+            assert_eq!(&args[..3], ["machine", "init", "openbot"]);
+        }
+        assert_eq!(
+            create_machine_args(4, 6144, 60, false),
+            [
+                "machine",
+                "init",
+                "openbot",
+                "--cpus",
+                "4",
+                "--memory",
+                "6144",
+                "--disk-size",
+                "60",
+                "--rootful"
+            ]
+        );
+    }
+
+    /// Nothing switches a machine that already exists, ours included: its OpenBot lives in the
+    /// rootless engine's storage. Creating is skipped, and nothing else is run.
+    #[test]
+    fn an_existing_rootless_machine_is_not_switched_to_rootful() {
+        let listing = r#"[{"Name":"openbot","Default":true,"Running":false}]"#;
+        let result = create_machine_with(
+            4,
+            6144,
+            60,
+            || machine_exists_with(|| Ok(listing.into())),
+            |args| panic!("nothing runs against an existing machine: {args:?}"),
+        );
+        assert!(result.ok, "{result:?}");
+
+        let mut calls = Vec::<Vec<String>>::new();
+        let inspect = serde_json::json!([{
+            "Name": "openbot",
+            "State": "stopped",
+            "UserModeNetworking": true,
+            "Rootful": false
+        }])
+        .to_string();
+        let started = start_machine_with(
+            |args| {
+                calls.push(args.iter().map(|arg| (*arg).to_string()).collect());
+                match args {
+                    ["machine", "inspect", "openbot"] => Ok(inspect.clone()),
+                    ["machine", "start", "openbot"] => Ok(String::new()),
+                    ["machine", "ssh", "openbot", "getent", ..] => {
+                        Ok("192.168.127.254 STREAM host.containers.internal\n".into())
+                    }
+                    ["machine", "ssh", "openbot", _] => Ok(String::new()),
+                    _ => Err(format!("unexpected args: {args:?}")),
+                }
+            },
+            true,
+        );
+        assert!(started.ok, "{started:?}");
+        assert!(
+            !calls
+                .iter()
+                .any(|call| call.iter().any(|arg| arg == "--rootful")),
+            "{calls:?}"
+        );
+        // Its gateway goes where its rootless engine reads it.
+        assert!(calls
+            .last()
+            .unwrap()
+            .last()
+            .unwrap()
+            .contains(HOST_GATEWAY_CONFIG));
+    }
+
+    /**
+    The EC2 Mac: OpenBot's machine kept running with `gvproxy` gone, so nothing reached its engine.
+    `podman machine start` said it was already running, the start went on, and the back end stopped
+    at once at "The software OpenBot runs on isn't running" on every Start and Retry. A machine that
+    says it is running and does not answer is stopped and started again; one that answers is left.
+    */
+    #[test]
+    fn a_running_machine_that_does_not_answer_is_started_again() {
+        for (windows, answers_at_first) in [(false, false), (true, false), (false, true)] {
+            let inspect = serde_json::json!([{
+                "Name": "openbot",
+                "State": "running",
+                "UserModeNetworking": true,
+                "Rootful": true
+            }])
+            .to_string();
+            let mut calls = Vec::<String>::new();
+            let mut restarted = false;
+            let started = start_machine_with(
+                |args| {
+                    calls.push(args.join(" "));
+                    match args {
+                        ["machine", "inspect", "openbot"] => Ok(inspect.clone()),
+                        ["machine", "start", "openbot"] if !restarted => {
+                            Err("Error: unable to start \"openbot\": already running".into())
+                        }
+                        ["machine", "start", "openbot"] => Ok(String::new()),
+                        ["machine", "stop", "openbot"] => {
+                            restarted = true;
+                            Ok(String::new())
+                        }
+                        ["--connection", _, "version", ..] if answers_at_first || restarted => {
+                            Ok("5.0.0\n".into())
+                        }
+                        ["--connection", _, "version", ..] => Err(
+                            "Cannot connect to Podman. Please verify your connection to the Linux system"
+                                .into(),
+                        ),
+                        ["machine", "ssh", "openbot", "getent", ..] => {
+                            Ok("192.168.127.254 STREAM host.containers.internal\n".into())
+                        }
+                        ["machine", "ssh", "openbot", ..] => Ok(String::new()),
+                        _ => Err(format!("unexpected args: {args:?}")),
+                    }
+                },
+                windows,
+            );
+            let case = format!("windows {windows}, answers {answers_at_first}");
+            assert!(started.ok, "{case}: {started:?}");
+            let stop = calls.iter().position(|call| call == "machine stop openbot");
+            if answers_at_first {
+                assert_eq!(stop, None, "{case}: {calls:?}");
+                continue;
+            }
+            let stop = stop.unwrap_or_else(|| panic!("{case}: never stopped: {calls:?}"));
+            assert!(
+                calls[stop + 1..]
+                    .iter()
+                    .any(|call| call == "machine start openbot"),
+                "{case}: {calls:?}"
+            );
+            // Asked through the connection of the engine it runs in.
+            assert!(
+                calls.iter().any(|call| call.starts_with(&format!(
+                    "--connection {} version",
+                    if windows { "openbot-root" } else { "openbot" }
+                ))),
+                "{case}: {calls:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_rootful_windows_machine_gets_the_gateway_in_the_system_configuration() {
+        let mut calls = Vec::<Vec<String>>::new();
+        let inspect = serde_json::json!([{
+            "Name": "openbot",
+            "State": "stopped",
+            "UserModeNetworking": true,
+            "Rootful": true
+        }])
+        .to_string();
+        let started = start_machine_with(
+            |args| {
+                calls.push(args.iter().map(|arg| (*arg).to_string()).collect());
+                match args {
+                    ["machine", "inspect", "openbot"] => Ok(inspect.clone()),
+                    ["machine", "start", "openbot"] => Ok(String::new()),
+                    ["machine", "ssh", "openbot", "getent", ..] => {
+                        Ok("192.168.127.254 STREAM host.containers.internal\n".into())
+                    }
+                    ["machine", "ssh", "openbot", _] => Ok(String::new()),
+                    _ => Err(format!("unexpected args: {args:?}")),
+                }
+            },
+            true,
+        );
+        assert!(started.ok, "{started:?}");
+        let script = calls.last().unwrap().last().unwrap().clone();
+        assert_eq!(
+            script,
+            rootful_host_gateway_config_script("192.168.127.254".parse().unwrap())
+        );
+        assert!(script.contains(ROOTFUL_HOST_GATEWAY_CONFIG), "{script}");
+        assert!(
+            script.contains("sudo systemctl try-restart podman.service"),
+            "{script}"
+        );
+        assert!(!script.contains("--user"), "{script}");
+    }
+
+    #[test]
+    fn existing_stopped_windows_machine_is_configured_before_start() {
+        let mut calls = Vec::<Vec<String>>::new();
+        let inspect = machine_inspect("stopped", false);
+
+        prepare_user_mode_networking_before_start(
+            &mut |args: &[&str]| {
+                calls.push(args.iter().map(|arg| (*arg).to_string()).collect());
+                if args == ["machine", "inspect", "openbot"] {
+                    return Ok(inspect.clone());
+                }
+                Ok(String::new())
+            },
+            true,
+        )
+        .expect("stopped owned machine should be configurable");
+
+        assert_eq!(
+            calls,
+            [
+                vec!["machine", "inspect", "openbot"],
+                vec!["machine", "set", "--user-mode-networking=true", "openbot"]
+            ]
+        );
+    }
+
+    #[test]
+    fn running_windows_machine_without_user_mode_fails_loud() {
+        let mut calls = Vec::<Vec<String>>::new();
+        let inspect = machine_inspect("running", false);
+
+        let error = prepare_user_mode_networking_before_start(
+            &mut |args| {
+                calls.push(args.iter().map(|arg| (*arg).to_string()).collect());
+                Ok(inspect.clone())
+            },
+            true,
+        )
+        .expect_err("running machines without user-mode networking must not be treated as fixed");
+
+        assert_eq!(calls, [vec!["machine", "inspect", "openbot"]]);
+        assert!(
+            error.contains("without Podman user-mode networking"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn malformed_machine_inspect_fails_loud() {
+        let error = owned_machine_networking("not json")
+            .expect_err("new networking inspection must not ignore malformed output");
+
+        assert!(
+            error.contains("could not inspect openbot networking"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn non_windows_start_does_not_probe_podman_machine_networking() {
+        let mut called = false;
+
+        prepare_user_mode_networking_before_start(
+            &mut |_args| {
+                called = true;
+                Ok(String::new())
+            },
+            false,
+        )
+        .expect("non-Windows should not run the Windows-only networking fix");
+
+        assert!(!called);
+    }
+
+    #[test]
+    fn windows_start_writes_host_gateway_config_from_vm_resolution() {
+        let mut calls = Vec::<Vec<String>>::new();
+        let inspect = machine_inspect("stopped", false);
+
+        let result = start_machine_with(
+            |args| {
+                calls.push(args.iter().map(|arg| (*arg).to_string()).collect());
+                match args {
+                    ["machine", "inspect", "openbot"] => Ok(inspect.clone()),
+                    ["machine", "set", "--user-mode-networking=true", "openbot"] => {
+                        Ok(String::new())
+                    }
+                    ["machine", "start", "openbot"] => Ok(String::new()),
+                    ["machine", "ssh", "openbot", "getent", "ahostsv4", "host.containers.internal"] => {
+                        Ok("192.168.127.254 STREAM host.containers.internal\n".into())
+                    }
+                    ["machine", "ssh", "openbot", script]
+                        if script.contains("host_containers_internal_ip=\"192.168.127.254\"") =>
+                    {
+                        Ok(String::new())
+                    }
+                    _ => Err(format!("unexpected args: {args:?}")),
+                }
+            },
+            true,
+        );
+
+        assert!(result.ok, "{result:?}");
+        assert_eq!(result.said, "openbot started.");
+        assert_eq!(
+            calls,
+            vec![
+                vec!["machine", "inspect", "openbot"]
+                    .into_iter()
+                    .map(str::to_string)
+                    .collect::<Vec<_>>(),
+                vec!["machine", "set", "--user-mode-networking=true", "openbot"]
+                    .into_iter()
+                    .map(str::to_string)
+                    .collect::<Vec<_>>(),
+                vec!["machine", "start", "openbot"]
+                    .into_iter()
+                    .map(str::to_string)
+                    .collect::<Vec<_>>(),
+                vec![
+                    "machine",
+                    "ssh",
+                    "openbot",
+                    "getent",
+                    "ahostsv4",
+                    "host.containers.internal",
+                ]
+                .into_iter()
+                .map(str::to_string)
+                .collect::<Vec<_>>(),
+                vec![
+                    "machine".to_string(),
+                    "ssh".to_string(),
+                    "openbot".to_string(),
+                    host_gateway_config_script("192.168.127.254".parse().unwrap()),
+                ],
+            ]
+        );
+    }
+
+    #[test]
+    fn owned_windows_podman_health_gate_writes_host_gateway_config() {
+        let mut calls = Vec::<Vec<String>>::new();
+        let inspect = machine_inspect("running", true);
+
+        configure_owned_windows_podman_for_compose(
+            &Address::new(Engine::Podman, Some("openbot".into())),
+            |args| {
+                calls.push(args.iter().map(|arg| (*arg).to_string()).collect());
+                match args {
+                    ["machine", "inspect", "openbot"] => Ok(inspect.clone()),
+                    ["machine", "ssh", "openbot", "getent", "ahostsv4", "host.containers.internal"] => {
+                        Ok("192.168.127.254 STREAM host.containers.internal\n".into())
+                    }
+                    ["machine", "ssh", "openbot", script]
+                        if script.contains("host_containers_internal_ip=\"192.168.127.254\"") =>
+                    {
+                        Ok(String::new())
+                    }
+                    _ => Err(format!("unexpected args: {args:?}")),
+                }
+            },
+            true,
+        )
+        .expect("owned Windows Podman health gate should prepare host-gateway config");
+
+        assert_eq!(calls.len(), 3);
+    }
+
+    #[test]
+    fn borrowed_podman_machine_health_gate_is_not_reconfigured() {
+        let mut called = false;
+
+        configure_owned_windows_podman_for_compose(
+            &Address::new(Engine::Podman, Some("somebody-else".into())),
+            |_args| {
+                called = true;
+                Ok(String::new())
+            },
+            true,
+        )
+        .expect("borrowed Podman machines are outside Turno's provisioning scope");
+
+        assert!(!called);
+    }
+
+    #[test]
+    fn loopback_host_gateway_resolution_is_rejected() {
+        let error = validate_host_gateway_ip("127.0.0.1".parse().unwrap())
+            .expect_err("loopback cannot be the container route to the Windows host");
+
+        assert!(error.contains("unusable address"), "{error}");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn joined_podman_ssh_write_command_restarts_api_only_when_config_changes() {
+        let root = temp_root("openbot-host-gateway-home");
+        let home = root.join("home");
+        let bin = root.join("bin");
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::create_dir_all(&bin).unwrap();
+        let calls = root.join("systemctl-calls");
+        let fake_systemctl = bin.join("systemctl");
+        std::fs::write(
+            &fake_systemctl,
+            format!("#!/bin/sh\nprintf '%s\n' \"$*\" >> '{}'\n", calls.display()),
+        )
+        .unwrap();
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&fake_systemctl, std::fs::Permissions::from_mode(0o755))
+                .unwrap();
+        }
+        let command = host_gateway_config_script("192.168.127.254".parse().unwrap());
+        let joined_remote_command = [command.as_str()].join(" ");
+        let path = format!(
+            "{}:{}",
+            bin.display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
+
+        for _ in 0..2 {
+            let status = std::process::Command::new("sh")
+                .arg("-c")
+                .arg(&joined_remote_command)
+                .env("HOME", &home)
+                .env("PATH", &path)
+                .status()
+                .expect("execute joined remote command under sh");
+
+            assert!(status.success(), "joined command failed: {status}");
+        }
+
+        let written = std::fs::read_to_string(home.join(HOST_GATEWAY_CONFIG)).unwrap();
+        assert_eq!(
+            written,
+            "[containers]\nhost_containers_internal_ip=\"192.168.127.254\"\n"
+        );
+        let systemctl_calls = std::fs::read_to_string(&calls).unwrap();
+        assert_eq!(systemctl_calls, "--user try-restart podman.service\n");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn failed_health_gate_detail_keeps_stdout_as_well_as_stderr() {
+        let detail = command_failure(
+            "podman",
+            &["version", "--format", "{{.Server.APIVersion}}"],
+            &output(77, "server says no", "stderr says why"),
+        );
+
+        assert!(detail.contains("status 77"), "{detail}");
+        assert!(detail.contains("stdout: server says no"), "{detail}");
+        assert!(detail.contains("stderr: stderr says why"), "{detail}");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn failed_podman_process_boundary_keeps_stdout_stderr_and_status() {
+        let dir = temp_root("podman-process-proof");
+        std::fs::create_dir_all(&dir).unwrap();
+        let fake = dir.join("podman");
+        std::fs::write(
+            &fake,
+            "#!/bin/sh\necho stdout-from-podman\necho stderr-from-podman >&2\nexit 42\n",
+        )
+        .unwrap();
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+
+        let failure = podman_with(&["machine", "list", "--quiet"], || {
+            std::process::Command::new(&fake)
+                .args(["machine", "list", "--quiet"])
+                .output()
+        })
+        .expect_err("fake podman exits nonzero");
+
+        assert!(failure.contains("podman machine list --quiet"), "{failure}");
+        assert!(failure.contains("status 42"), "{failure}");
+        assert!(failure.contains("stdout: stdout-from-podman"), "{failure}");
+        assert!(failure.contains("stderr: stderr-from-podman"), "{failure}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_machine_this_app_starts_is_addressed_by_name_not_by_the_default_connection() {
+        let inspect = |rootful: bool| {
+            serde_json::json!([{ "Name": "openbot", "Rootful": rootful }]).to_string()
+        };
+        let nowhere = |_: &str| false;
+        // Rootful, as this app creates it: its root connection, where the rootful engine is.
+        let addressed = address_with(|| Ok(inspect(true)), nowhere);
+        assert_eq!(addressed.connection.as_deref(), Some("openbot-root"));
+        assert_eq!(addressed.engine, Engine::Podman);
+        // Rootless, as releases up to 0.2.0 created it: its bare name, where its OpenBot is.
+        let addressed = address_with(|| Ok(inspect(false)), nowhere);
+        assert_eq!(addressed.connection.as_deref(), Some(MACHINE));
+        // Not inspectable: as this app creates it.
+        let addressed = address_with(|| Err("no such machine".into()), nowhere);
+        assert_eq!(addressed.connection.as_deref(), Some("openbot-root"));
+        // Switched to rootful since, with its database still in the rootless storage: kept there.
+        let addressed = address_with(|| Ok(inspect(true)), |connection| connection == MACHINE);
+        assert_eq!(addressed.connection.as_deref(), Some(MACHINE));
+    }
+
+    /// An OpenBot is never moved away from its database by the machine's mode.
+    #[test]
+    fn a_rootful_machine_keeps_an_openbot_whose_database_is_in_rootless_storage() {
+        let in_rootless: fn(&str) -> bool = |connection| connection == "podman-machine-default";
+        let in_rootful: fn(&str) -> bool = |connection| connection == "podman-machine-default-root";
+        let in_both: fn(&str) -> bool = |_| true;
+        let in_neither: fn(&str) -> bool = |_| false;
+        let machine = "podman-machine-default";
+        assert_eq!(
+            connection_keeping_openbot(machine, true, in_rootless),
+            "podman-machine-default"
+        );
+        // Wherever else it is, the machine's own mode wins.
+        for holds in [in_rootful, in_both, in_neither] {
+            assert_eq!(
+                connection_keeping_openbot(machine, true, holds),
+                "podman-machine-default-root"
+            );
+        }
+        // A rootless machine was always reached by its bare name, and nothing is asked.
+        assert_eq!(
+            connection_keeping_openbot(machine, false, |_: &str| panic!("not asked")),
+            "podman-machine-default"
+        );
+    }
+
+    #[test]
+    fn a_connection_names_its_machine_and_its_mode() {
+        assert_eq!(connection_for("openbot", true), "openbot-root");
+        assert_eq!(connection_for("openbot", false), "openbot");
+        assert_eq!(machine_of("openbot-root"), "openbot");
+        assert_eq!(machine_of("openbot"), "openbot");
+        assert_eq!(
+            machine_of("podman-machine-default-root"),
+            "podman-machine-default"
+        );
+    }
+
+    #[test]
+    fn machine_facts_give_the_mode_and_the_api_this_computer_can_open() {
+        let mac = serde_json::json!([{
+            "Name": "openbot",
+            "Rootful": true,
+            "ConnectionInfo": {
+                "PodmanSocket": { "Path": "/var/folders/xy/T/podman/openbot-api.sock" },
+                "PodmanPipe": null
+            }
+        }])
+        .to_string();
+        assert_eq!(
+            machine_facts(&mac, "openbot").unwrap(),
+            MachineFacts {
+                rootful: Some(true),
+                api: Some("unix:///var/folders/xy/T/podman/openbot-api.sock".into()),
+            }
+        );
+        let windows = serde_json::json!([{
+            "Name": "openbot",
+            "Rootful": false,
+            "ConnectionInfo": {
+                "PodmanSocket": { "Path": "C:\\Users\\me\\podman.sock" },
+                "PodmanPipe": { "Path": "\\\\.\\pipe\\podman-openbot" }
+            }
+        }])
+        .to_string();
+        assert_eq!(
+            machine_facts(&windows, "openbot").unwrap(),
+            MachineFacts {
+                rootful: Some(false),
+                api: Some("npipe:////./pipe/podman-openbot".into()),
+            }
+        );
+        let bare = serde_json::json!([{ "Name": "openbot" }]).to_string();
+        assert_eq!(
+            machine_facts(&bare, "openbot").unwrap(),
+            MachineFacts::default()
+        );
+        assert!(machine_facts(&bare, "somebody-else").is_err());
+        assert!(machine_facts("not json", "openbot").is_err());
+    }
+
+    #[test]
+    fn the_root_connection_of_our_windows_machine_is_still_ours() {
+        assert!(owned_windows_podman_address(
+            &Address::new(Engine::Podman, Some("openbot-root".into())),
+            true
+        ));
+        assert!(owned_windows_podman_address(
+            &Address::new(Engine::Podman, Some("openbot".into())),
+            true
+        ));
+        assert!(!owned_windows_podman_address(
+            &Address::new(Engine::Podman, Some("somebody-else-root".into())),
+            true
+        ));
+        assert!(!owned_windows_podman_address(
+            &Address::new(Engine::Podman, Some("openbot-root".into())),
+            false
+        ));
+    }
+
+    /// `podman machine inspect` as Podman 6.1.1 prints it on a Mac (`openbot-s1`, captured), and
+    /// the same machine running.
+    fn inspected(state: &str) -> String {
+        serde_json::json!([{
+            "Name": "openbot-s1",
+            "State": state,
+            "Rootful": false,
+            "ConnectionInfo": {
+                "PodmanSocket": {
+                    "Path": "/var/folders/15/cbm93f0549jbtwnp4vn063r00000gn/T/podman/openbot-s1-api.sock"
+                },
+                "PodmanPipe": null
+            },
+            "UserModeNetworking": true
+        }])
+        .to_string()
+    }
+
+    /// A machine's API is asked where Compose will reach it, and only while the machine runs.
+    #[test]
+    fn a_machines_api_is_asked_where_compose_reaches_it() {
+        let mut asked = None;
+        api_answers_in(&inspected("running"), "openbot-s1", |api| {
+            asked = Some(api.to_string());
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(
+            asked.as_deref(),
+            Some("unix:///var/folders/15/cbm93f0549jbtwnp4vn063r00000gn/T/podman/openbot-s1-api.sock")
+        );
+        let stopped = api_answers_in(&inspected("stopped"), "openbot-s1", |_| {
+            panic!("a stopped machine has no API to ask")
+        });
+        assert_eq!(stopped.unwrap_err(), "openbot-s1 is stopped");
+        assert!(
+            api_answers_in(&inspected("running"), "openbot-s1", |_| Err("gone".into())).is_err()
+        );
+        // Not listed: nothing is known to be broken, and nothing is asked.
+        assert!(api_answers_in("[]", "openbot-s1", |_| panic!("not asked")).is_ok());
+    }
+
+    /// `podman machine inspect podman-machine-default` on Windows: running, rootless, its API on
+    /// its own pipe, as the live Windows run's machine was.
+    fn windows_default_machine() -> String {
+        serde_json::json!([{
+            "Name": "podman-machine-default",
+            "State": "running",
+            "Rootful": false,
+            "ConnectionInfo": {
+                "PodmanSocket": {
+                    "Path": "C:\\Users\\Administrator\\.local\\share\\containers\\podman\\machine\\podman.sock"
+                },
+                "PodmanPipe": { "Path": "\\\\.\\pipe\\podman-machine-default" }
+            },
+            "UserModeNetworking": false
+        }])
+        .to_string()
+    }
+
+    fn pinned_to_default(_: &Address) -> Result<Address, String> {
+        Ok(Address::new(
+            Engine::Podman,
+            Some("podman-machine-default".into()),
+        ))
+    }
+
+    /// Detection finds the person's default machine through Podman's default connection and keeps
+    /// no name for it. Its API is asked all the same, through the name `pin` gives the default.
+    #[test]
+    fn a_machine_found_through_the_default_connection_has_its_api_asked() {
+        let found = Address::new(Engine::Podman, None);
+        let mut inspected = None;
+        let mut pinged = None;
+        let answered = engine_answers_with(
+            &found,
+            |_| true,
+            pinned_to_default,
+            |machine| {
+                inspected = Some(machine.to_string());
+                Ok(windows_default_machine())
+            },
+            |api| {
+                pinged = Some(api.to_string());
+                Err(format!(
+                    "{api}: The system cannot find the file specified. (os error 2)"
+                ))
+            },
+        );
+        assert_eq!(inspected.as_deref(), Some("podman-machine-default"));
+        assert_eq!(
+            pinged.as_deref(),
+            Some("npipe:////./pipe/podman-machine-default")
+        );
+        assert!(answered.unwrap_err().contains("(os error 2)"));
+        assert_eq!(
+            connection_reached(&found, pinned_to_default).as_deref(),
+            Some("podman-machine-default")
+        );
+
+        // The same machine with its pipe there answers.
+        assert!(engine_answers_with(
+            &found,
+            |_| true,
+            pinned_to_default,
+            |_| Ok(windows_default_machine()),
+            |_| Ok(()),
+        )
+        .is_ok());
+        // Docker has no machine to ask, and a `podman` that does not answer is said as that.
+        assert!(engine_answers_with(
+            &Address::new(Engine::Docker, None),
+            |_| true,
+            |_| panic!("Docker is not pinned to a machine"),
+            |_| panic!("Docker has no machine"),
+            |_| panic!("Docker has no machine API"),
+        )
+        .is_ok());
+        assert!(engine_answers_with(
+            &found,
+            |_| false,
+            |_| panic!("not asked"),
+            |_| panic!("not asked"),
+            |_| panic!("not asked"),
+        )
+        .unwrap_err()
+        .contains("does not answer on its default connection"));
+    }
+
+    /// The ping, against a real socket: an API that answers 200, one that has gone, and one that
+    /// answers something else.
+    #[test]
+    #[cfg(unix)]
+    fn the_api_ping_tells_an_answering_api_from_a_gone_one() {
+        use std::io::{Read, Write};
+        use std::os::unix::net::UnixListener;
+        let root = temp_root("ping");
+        std::fs::create_dir_all(&root).unwrap();
+        let serve = |name: &str, answer: &'static [u8]| {
+            let socket = root.join(name);
+            let listener = UnixListener::bind(&socket).unwrap();
+            std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut request = [0u8; 256];
+                let read = stream.read(&mut request).unwrap();
+                assert!(request[..read].starts_with(b"GET /_ping HTTP/1.1\r\n"));
+                stream.write_all(answer).unwrap();
+                // Held open after the status line: the ping does not wait for the rest.
+                std::thread::sleep(std::time::Duration::from_secs(10));
+            });
+            format!("unix://{}", socket.display())
+        };
+        let answering = serve(
+            "answering.sock",
+            b"HTTP/1.1 200 OK\r\nApi-Version: 1.41\r\nContent-Length: 2\r\n\r\nOK",
+        );
+        let started = std::time::Instant::now();
+        ping_api(&answering).unwrap();
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+
+        let refusing = serve(
+            "refusing.sock",
+            b"HTTP/1.1 500 Internal Server Error\r\n\r\n",
+        );
+        assert!(ping_api(&refusing).unwrap_err().contains("500"));
+
+        // The socket file gone, as the pipe was on Windows: a Docker client cannot connect.
+        let gone = format!("unix://{}", root.join("gone.sock").display());
+        assert!(ping_api(&gone).unwrap_err().starts_with(&gone));
+        assert!(ping_api("tcp://127.0.0.1:2375").is_err());
+    }
+
+    /// The ping, against a real named pipe served by PowerShell's `NamedPipeServerStream`, and a
+    /// pipe that is not there, which is what the live Windows run found after the update.
+    #[test]
+    #[cfg(windows)]
+    fn the_api_ping_opens_a_named_pipe() {
+        let name = format!("openbot-ping-test-{}", std::process::id());
+        let script = format!(
+            "$pipe = New-Object System.IO.Pipes.NamedPipeServerStream('{name}', \
+             [System.IO.Pipes.PipeDirection]::InOut); \
+             $pipe.WaitForConnection(); \
+             $buffer = New-Object byte[] 256; [void]$pipe.Read($buffer, 0, 256); \
+             $crlf = [string][char]13 + [char]10; \
+             $answer = [System.Text.Encoding]::ASCII.GetBytes('HTTP/1.1 200 OK' + $crlf + \
+             'Content-Length: 2' + $crlf + $crlf + 'OK'); \
+             $pipe.Write($answer, 0, $answer.Length); $pipe.Flush(); Start-Sleep -Seconds 5; $pipe.Dispose()"
+        );
+        let mut server = crate::quiet::command("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+            .spawn()
+            .unwrap();
+        let api = pipe_address(&format!("\\\\.\\pipe\\{name}"));
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        let answered = loop {
+            match ping_api(&api) {
+                Ok(()) => break Ok(()),
+                Err(error) if std::time::Instant::now() > until => break Err(error),
+                Err(_) => std::thread::sleep(std::time::Duration::from_millis(200)),
+            }
+        };
+        let _ = server.kill();
+        answered.unwrap();
+        let gone = ping_api("npipe:////./pipe/openbot-ping-test-gone").unwrap_err();
+        assert!(gone.contains("(os error 2)"), "{gone}");
+    }
+
+    #[test]
+    fn the_machine_has_its_own_name_so_an_existing_one_is_not_adopted() {
+        assert_ne!(MACHINE, "podman-machine-default");
+    }
+
+    #[test]
+    fn the_local_system_refusal_is_turned_into_an_instruction() {
+        let explained = explain_machine_error("Error code: Wsl/WSL_E_LOCAL_SYSTEM_NOT_SUPPORTED");
+        assert!(
+            explained.contains("open it again normally"),
+            "did not say how to open it: {explained}"
+        );
+        assert!(!explained.contains("0xffffffff"));
+    }
+
+    #[test]
+    fn the_missing_component_refusal_asks_for_the_restart_it_needs() {
+        let explained =
+            explain_machine_error("Error code: Wsl/WSL_E_WSL_OPTIONAL_COMPONENT_REQUIRED");
+        assert!(
+            explained.contains("restart"),
+            "did not mention the restart: {explained}"
+        );
+    }
+
+    /// A step that stopped keeps the engine's words, and does not make them the headline. This is
+    /// the case that put "exit status 0xffffffff" in front of somebody as the whole message.
+    #[test]
+    fn a_step_that_stopped_carries_both_registers() {
+        let stopped = StepOutcome::stopped(Step::CreateMachine, "exit status 0xffffffff");
+        assert!(!stopped.ok);
+        assert_eq!(stopped.detail.as_deref(), Some("exit status 0xffffffff"));
+        assert_eq!(stopped.problem().detail, stopped.detail);
+        assert_eq!(stopped.problem().said, stopped.said);
+    }
+
+    /// A step that worked has nothing behind it, because there is no failure to explain.
+    #[test]
+    fn a_step_that_worked_has_no_output_hidden_behind_it() {
+        let went = StepOutcome::went(Step::StartMachine, "openbot started.");
+        assert!(went.ok);
+        assert_eq!(went.detail, None);
+    }
+
+    /// Podman's own words are kept behind the sentence, never made the sentence: a person reads
+    /// what to do, and the detail and the logs carry the rest.
+    #[test]
+    fn an_error_we_do_not_recognise_is_said_plainly_and_kept_behind_the_sentence() {
+        let explained = explain_machine_error("some novel failure");
+        assert_eq!(
+            explained,
+            "Turno couldn't prepare this computer to run it. Try again."
+        );
+        let stopped = StepOutcome::stopped(Step::CreateMachine, "some novel failure");
+        assert_eq!(stopped.detail.as_deref(), Some("some novel failure"));
+    }
+}

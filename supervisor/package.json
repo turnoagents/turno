@@ -1,0 +1,19 @@
+{
+  "name": "@openbot/supervisor",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dockerode": "5.0.1",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@types/dockerode": "4.0.1",
+    "typescript": "^5.9.3"
+  }
+}

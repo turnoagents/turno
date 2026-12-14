@@ -1,0 +1,6 @@
+channels:
+  - id: geral
+    name: Geral
+    description: Converse sobre o trabalho do dia a dia.
+    permitted_agents: [assistente]
+    allowed_groups: [all]

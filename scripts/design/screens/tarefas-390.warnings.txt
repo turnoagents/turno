@@ -1,0 +1,7 @@
+# Avisos da geração (2, 3 ocorrências)
+
+- a chave "New task" já diz "Nova tarefa" e o quadro diz "Nova"
+- a chave "High" já diz "Alto" e o quadro diz "Alta"
+
+# Auto Layout: 38 de 56 contêineres (68%)
+# Camadas absolutas: 18 (todas slots de ícone dentro de instâncias)

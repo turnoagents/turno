@@ -1,0 +1,44 @@
+{
+  "_caso": "tres-contas",
+  "_provider": "anthropic",
+  "accounts": [
+    {
+      "id": "a1",
+      "label": "Primeira",
+      "lastErrorCode": null,
+      "modelCooldowns": {},
+      "pauseReason": null,
+      "pausedUntil": null,
+      "priority": 0,
+      "provider": "anthropic",
+      "status": "ok",
+      "type": "api_key"
+    },
+    {
+      "id": "a2",
+      "label": "Segunda",
+      "lastErrorCode": 401,
+      "modelCooldowns": {},
+      "pauseReason": null,
+      "pausedUntil": 1795291956,
+      "priority": 1,
+      "provider": "anthropic",
+      "status": "exhausted",
+      "type": "api_key"
+    },
+    {
+      "id": "a3",
+      "label": "Terceira",
+      "lastErrorCode": null,
+      "modelCooldowns": {},
+      "pauseReason": null,
+      "pausedUntil": null,
+      "priority": 2,
+      "provider": "anthropic",
+      "status": "ok",
+      "type": "api_key"
+    }
+  ],
+  "createdId": null,
+  "strategy": "least_used"
+}

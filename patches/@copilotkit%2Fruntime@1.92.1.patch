@@ -1,0 +1,306 @@
+diff --git a/dist/v2/runtime/runner/in-memory.cjs b/dist/v2/runtime/runner/in-memory.cjs
+index 19a28d26cdbf2a7abfe8a9878bd394bf5558b0dc..ddaa211eec2cd7b79ad7927aeacdf0691f6b8f58 100644
+--- a/dist/v2/runtime/runner/in-memory.cjs
++++ b/dist/v2/runtime/runner/in-memory.cjs
+@@ -407,6 +407,107 @@ var ɵBoundedThreadStore = class {
+ */
+ const ɵGLOBAL_STORE = new ɵBoundedThreadStore(ɵINMEMORY_DEFAULTS);
+ const sharedStore = ɵGLOBAL_STORE;
++// @copilotkit/runtime 1.92.1: keep reused provider call IDs distinct in stored
++// history. Revisit this patch when updating the runtime or @ag-ui/client.
++const ɵcallIdAgents = new WeakSet();
++const ɵwireAliases = new WeakMap();
++const ɵhistoryAliases = new WeakMap();
++const ɵpendingAliases = new WeakMap();
++// A continuation answers a call an earlier run started and no run has answered. The journal says
++// which one; nothing here reads an id's text.
++function ɵunansweredAliases(runs) {
++  const used = new Set();
++  const pending = new Map();
++  for (const run of runs) {
++    const seen = new Set();
++    const started = new Map();
++    const answered = new Set();
++    for (const event of run.events) {
++      if (event.type === "TOOL_CALL_START" && !seen.has(event.toolCallId)) {
++        seen.add(event.toolCallId);
++        if (used.has(event.toolCallId)) {
++          const base = `${event.toolCallId}~r${run.runId}`;
++          let alias = base;
++          let n = 2;
++          while (used.has(alias)) alias = `${base}-${n++}`;
++          used.add(alias);
++          started.set(event.toolCallId, alias);
++        }
++        used.add(event.toolCallId);
++      }
++      if (event.type === "TOOL_CALL_RESULT") answered.add(event.toolCallId);
++    }
++    for (const [id, alias] of started) {
++      if (answered.has(id)) pending.delete(id);
++      else pending.set(id, alias);
++    }
++  }
++  return pending;
++}
++function ɵknownAliases(runs) {
++  const used = new Set();
++  const known = new Map();
++  for (const run of runs) {
++    const seen = new Set();
++    for (const event of run.events) {
++      if (event.type !== "TOOL_CALL_START" || seen.has(event.toolCallId)) continue;
++      seen.add(event.toolCallId);
++      if (used.has(event.toolCallId)) {
++        const base = `${event.toolCallId}~r${run.runId}`;
++        let alias = base;
++        let n = 2;
++        while (used.has(alias)) alias = `${base}-${n++}`;
++        used.add(alias);
++        known.set(alias, event.toolCallId);
++      }
++      used.add(event.toolCallId);
++    }
++  }
++  return known;
++}
++function ɵinstallCallIdAliases(agent) {
++  if (ɵcallIdAgents.has(agent)) return;
++  ɵcallIdAgents.add(agent);
++  agent.use((input, next) => {
++    const known = ɵhistoryAliases.get(agent) ?? new Map();
++    const pendingForRun = ɵpendingAliases.get(agent) ?? new Map();
++    const original = (id) => known.get(id) ?? id;
++    const used = new Set(input.messages.flatMap((message) => (message.toolCalls ?? []).map((call) => call.id)));
++    const aliases = new Map();
++    const reverse = new Map();
++    ɵwireAliases.set(agent, reverse);
++    const seenThisRun = new Set();
++    const messages = input.messages.map((message) => ({
++      ...message,
++      ...(message.toolCalls ? { toolCalls: message.toolCalls.map((call) => ({ ...call, id: original(call.id) })) } : {}),
++      ...(message.toolCallId ? { toolCallId: original(message.toolCallId) } : {})
++    }));
++    return next.run({ ...input, messages }).pipe(rxjs.map((event) => {
++      if (event.type === _ag_ui_client.EventType.TOOL_CALL_START && used.has(event.toolCallId) && !seenThisRun.has(event.toolCallId)) {
++        let alias = `${event.toolCallId}~r${input.runId}`;
++        let n = 2;
++        while (used.has(alias)) alias = `${event.toolCallId}~r${input.runId}-${n++}`;
++        used.add(alias);
++        aliases.set(event.toolCallId, alias);
++        reverse.set(alias, event.toolCallId);
++      }
++      if (event.type === _ag_ui_client.EventType.TOOL_CALL_START) {
++        used.add(event.toolCallId);
++        seenThisRun.add(event.toolCallId);
++      }
++      if (event.type === _ag_ui_client.EventType.TOOL_CALL_RESULT && !aliases.has(event.toolCallId) && pendingForRun.has(event.toolCallId)) {
++        const resumed = pendingForRun.get(event.toolCallId);
++        reverse.set(resumed, event.toolCallId);
++        return { ...event, toolCallId: resumed };
++      }
++      if ([_ag_ui_client.EventType.TOOL_CALL_START, _ag_ui_client.EventType.TOOL_CALL_ARGS, _ag_ui_client.EventType.TOOL_CALL_END, _ag_ui_client.EventType.TOOL_CALL_RESULT].includes(event.type) && aliases.has(event.toolCallId)) {
++        return { ...event, toolCallId: aliases.get(event.toolCallId) };
++      }
++      return event;
++    }));
++  });
++}
++
+ var InMemoryAgentRunner = class extends require_agent_runner.AgentRunner {
+ 	/**
+ 	* @param options Per-runner behavior (`onConcurrentRun`) plus optional bounds
+@@ -473,6 +574,24 @@ var InMemoryAgentRunner = class extends require_agent_runner.AgentRunner {
+ 		store.subject = nextSubject;
+ 		const runSubject = new rxjs.ReplaySubject(Infinity);
+ 		store.runSubject = runSubject;
++		// The browser sends provider IDs back. Recover existing aliases by message ID
++		// so a subsequent run does not overwrite the earlier saved aliases.
++		const known = ɵknownAliases(store.historicRuns);
++		ɵhistoryAliases.set(request.agent, known);
++		ɵpendingAliases.set(request.agent, ɵunansweredAliases(store.historicRuns));
++		const original = (id) => known.get(id) ?? id;
++		const historicById = new Map(store.messagesSnapshot.map((message) => [message.id, message]));
++		request.agent.setMessages(request.agent.messages.map((message) => {
++			const historic = historicById.get(message.id);
++			if (!historic) return message;
++			const calls = message.toolCalls?.map((call, index) => {
++				const old = historic.toolCalls?.[index];
++				return old && original(old.id) === call.id ? { ...call, id: old.id } : call;
++			});
++			const resultId = historic.toolCallId && original(historic.toolCallId) === message.toolCallId ? historic.toolCallId : message.toolCallId;
++			return { ...message, ...(calls ? { toolCalls: calls } : {}), ...(resultId ? { toolCallId: resultId } : {}) };
++		}));
++		ɵinstallCallIdAliases(request.agent);
+ 		const runAgent = async () => {
+ 			const parentRunId = store.historicRuns[store.historicRuns.length - 1]?.runId ?? null;
+ 			const finalizeRun = (opts) => {
+@@ -531,7 +650,10 @@ var InMemoryAgentRunner = class extends require_agent_runner.AgentRunner {
+ 				await request.agent.runAgent(request.input, {
+ 					onEvent: ({ event }) => {
+ 						let processedEvent = event;
+-						if (event.type === _ag_ui_client.EventType.RUN_STARTED) {
++                        if ([_ag_ui_client.EventType.TOOL_CALL_START, _ag_ui_client.EventType.TOOL_CALL_ARGS, _ag_ui_client.EventType.TOOL_CALL_END, _ag_ui_client.EventType.TOOL_CALL_RESULT].includes(event.type) && ɵwireAliases.get(request.agent)?.has(event.toolCallId)) {
++                          processedEvent = { ...event, toolCallId: ɵwireAliases.get(request.agent).get(event.toolCallId) };
++                        }
++							if (event.type === _ag_ui_client.EventType.RUN_STARTED) {
+ 							const runStartedEvent = event;
+ 							if (!runStartedEvent.input) {
+ 								const sanitizedMessages = request.input.messages ? request.input.messages.filter((message) => !historicMessageIds.has(message.id)) : void 0;
+diff --git a/dist/v2/runtime/runner/in-memory.mjs b/dist/v2/runtime/runner/in-memory.mjs
+index ed635b0399d2aa64b56fb544ba4306ab4961b53c..897b79bccb93ea61dfe24b1d2e39c4adae7bcd7f 100644
+--- a/dist/v2/runtime/runner/in-memory.mjs
++++ b/dist/v2/runtime/runner/in-memory.mjs
+@@ -1,7 +1,7 @@
+ import "reflect-metadata";
+ import { AgentRunner, ThreadAccessDeniedError, ThreadAlreadyRunningError, ɵSERVER_THREAD_OWNER, ɵresolveThreadOwner } from "./agent-runner.mjs";
+ import { finalizeRunEvents } from "@copilotkit/shared";
+-import { ReplaySubject } from "rxjs";
++import { ReplaySubject, map } from "rxjs";
+ import { EventType, compactEvents } from "@ag-ui/client";
+ 
+ //#region src/v2/runtime/runner/in-memory.ts
+@@ -406,6 +406,108 @@ var ɵBoundedThreadStore = class {
+ */
+ const ɵGLOBAL_STORE = new ɵBoundedThreadStore(ɵINMEMORY_DEFAULTS);
+ const sharedStore = ɵGLOBAL_STORE;
++// @copilotkit/runtime 1.92.1: keep reused provider call IDs distinct in stored
++// history. Revisit this patch when updating the runtime or @ag-ui/client.
++const ɵcallIdAgents = new WeakSet();
++const ɵwireAliases = new WeakMap();
++const ɵhistoryAliases = new WeakMap();
++const ɵpendingAliases = new WeakMap();
++// A continuation answers a call an earlier run started and no run has answered. The journal says
++// which one; nothing here reads an id's text.
++function ɵunansweredAliases(runs) {
++  const used = new Set();
++  const pending = new Map();
++  for (const run of runs) {
++    const seen = new Set();
++    const started = new Map();
++    const answered = new Set();
++    for (const event of run.events) {
++      if (event.type === "TOOL_CALL_START" && !seen.has(event.toolCallId)) {
++        seen.add(event.toolCallId);
++        if (used.has(event.toolCallId)) {
++          const base = `${event.toolCallId}~r${run.runId}`;
++          let alias = base;
++          let n = 2;
++          while (used.has(alias)) alias = `${base}-${n++}`;
++          used.add(alias);
++          started.set(event.toolCallId, alias);
++        }
++        used.add(event.toolCallId);
++      }
++      if (event.type === "TOOL_CALL_RESULT") answered.add(event.toolCallId);
++    }
++    for (const [id, alias] of started) {
++      if (answered.has(id)) pending.delete(id);
++      else pending.set(id, alias);
++    }
++  }
++  return pending;
++}
++function ɵknownAliases(runs) {
++  const used = new Set();
++  const known = new Map();
++  for (const run of runs) {
++    const seen = new Set();
++    for (const event of run.events) {
++      if (event.type !== "TOOL_CALL_START" || seen.has(event.toolCallId)) continue;
++      seen.add(event.toolCallId);
++      if (used.has(event.toolCallId)) {
++        const base = `${event.toolCallId}~r${run.runId}`;
++        let alias = base;
++        let n = 2;
++        while (used.has(alias)) alias = `${base}-${n++}`;
++        used.add(alias);
++        known.set(alias, event.toolCallId);
++      }
++      used.add(event.toolCallId);
++    }
++  }
++  return known;
++}
++function ɵinstallCallIdAliases(agent) {
++  if (ɵcallIdAgents.has(agent)) return;
++  ɵcallIdAgents.add(agent);
++  agent.use((input, next) => {
++    const known = ɵhistoryAliases.get(agent) ?? new Map();
++    const pendingForRun = ɵpendingAliases.get(agent) ?? new Map();
++    const original = (id) => known.get(id) ?? id;
++    const used = new Set(input.messages.flatMap((message) => (message.toolCalls ?? []).map((call) => call.id)));
++    const aliases = new Map();
++    const reverse = new Map();
++    ɵwireAliases.set(agent, reverse);
++    const seenThisRun = new Set();
++    const messages = input.messages.map((message) => ({
++      ...message,
++      ...(message.toolCalls ? { toolCalls: message.toolCalls.map((call) => ({ ...call, id: original(call.id) })) } : {}),
++      ...(message.toolCallId ? { toolCallId: original(message.toolCallId) } : {})
++    }));
++    return next.run({ ...input, messages }).pipe(map((event) => {
++      if (event.type === EventType.TOOL_CALL_START && used.has(event.toolCallId) && !seenThisRun.has(event.toolCallId)) {
++        let alias = `${event.toolCallId}~r${input.runId}`;
++        let n = 2;
++        while (used.has(alias)) alias = `${event.toolCallId}~r${input.runId}-${n++}`;
++        used.add(alias);
++        aliases.set(event.toolCallId, alias);
++        reverse.set(alias, event.toolCallId);
++      }
++      if (event.type === EventType.TOOL_CALL_START) {
++        used.add(event.toolCallId);
++        seenThisRun.add(event.toolCallId);
++      }
++      // A continuation answers the one call the journal left open, which is the run the person
++      // approved. Recorded under that run's own id so reloaded history keeps the pair.
++      if (event.type === EventType.TOOL_CALL_RESULT && !aliases.has(event.toolCallId) && pendingForRun.has(event.toolCallId)) {
++        const resumed = pendingForRun.get(event.toolCallId);
++        reverse.set(resumed, event.toolCallId);
++        return { ...event, toolCallId: resumed };
++      }
++      if ([EventType.TOOL_CALL_START, EventType.TOOL_CALL_ARGS, EventType.TOOL_CALL_END, EventType.TOOL_CALL_RESULT].includes(event.type) && aliases.has(event.toolCallId)) {
++        return { ...event, toolCallId: aliases.get(event.toolCallId) };
++      }
++      return event;
++    }));
++  });
++}
+ var InMemoryAgentRunner = class extends AgentRunner {
+ 	/**
+ 	* @param options Per-runner behavior (`onConcurrentRun`) plus optional bounds
+@@ -472,6 +574,24 @@ var InMemoryAgentRunner = class extends AgentRunner {
+ 		store.subject = nextSubject;
+ 		const runSubject = new ReplaySubject(Infinity);
+ 		store.runSubject = runSubject;
++		// The browser sends provider IDs back. Recover existing aliases by message ID
++		// so a subsequent run does not overwrite the earlier saved aliases.
++		const known = ɵknownAliases(store.historicRuns);
++		ɵhistoryAliases.set(request.agent, known);
++		ɵpendingAliases.set(request.agent, ɵunansweredAliases(store.historicRuns));
++		const original = (id) => known.get(id) ?? id;
++		const historicById = new Map(store.messagesSnapshot.map((message) => [message.id, message]));
++		request.agent.setMessages(request.agent.messages.map((message) => {
++			const historic = historicById.get(message.id);
++			if (!historic) return message;
++			const calls = message.toolCalls?.map((call, index) => {
++				const old = historic.toolCalls?.[index];
++				return old && original(old.id) === call.id ? { ...call, id: old.id } : call;
++			});
++			const resultId = historic.toolCallId && original(historic.toolCallId) === message.toolCallId ? historic.toolCallId : message.toolCallId;
++			return { ...message, ...(calls ? { toolCalls: calls } : {}), ...(resultId ? { toolCallId: resultId } : {}) };
++		}));
++		ɵinstallCallIdAliases(request.agent);
+ 		const runAgent = async () => {
+ 			const parentRunId = store.historicRuns[store.historicRuns.length - 1]?.runId ?? null;
+ 			const finalizeRun = (opts) => {
+@@ -530,6 +650,9 @@ var InMemoryAgentRunner = class extends AgentRunner {
+ 				await request.agent.runAgent(request.input, {
+ 					onEvent: ({ event }) => {
+ 						let processedEvent = event;
++                        if ([EventType.TOOL_CALL_START, EventType.TOOL_CALL_ARGS, EventType.TOOL_CALL_END, EventType.TOOL_CALL_RESULT].includes(event.type) && ɵwireAliases.get(request.agent)?.has(event.toolCallId)) {
++                          processedEvent = { ...event, toolCallId: ɵwireAliases.get(request.agent).get(event.toolCallId) };
++                        }
+ 						if (event.type === EventType.RUN_STARTED) {
+ 							const runStartedEvent = event;
+ 							if (!runStartedEvent.input) {

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "status": "ready",
+  "vmVersion": "1.1.0-beta.16",
+  "arch": "arm64",
+  "minMacOS": "14.0",
+  "files": [
+    {
+      "name": "vfkit",
+      "version": "0.6.4-target14",
+      "size": 31457280,
+      "sha256": "f7a33bce7adb1189907922464db3f0285a979071eaced2dd2e579b5d000e824b",
+      "uncompressedSha256": "f7a33bce7adb1189907922464db3f0285a979071eaced2dd2e579b5d000e824b",
+      "url": "https://turnoagents.com/vm/1.1.0-beta.16/arm64/vfkit"
+    },
+    {
+      "name": "kernel",
+      "version": "6.12.119-0-virt",
+      "size": 12345678,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "uncompressedSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "url": "https://turnoagents.com/vm/1.1.0-beta.16/arm64/kernel"
+    },
+    {
+      "name": "initrd",
+      "version": "1.1.0-beta.16",
+      "size": 2345678,
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "uncompressedSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "url": "https://turnoagents.com/vm/1.1.0-beta.16/arm64/initrd"
+    }
+  ],
+  "base": {
+    "version": "1.1.0-beta.16",
+    "size": 1600000000,
+    "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+    "uncompressedSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+    "url": "https://turnoagents.com/vm/1.1.0-beta.16/arm64/rootfs.zst"
+  },
+  "app": {
+    "version": "1.1.0-beta.16",
+    "size": 4096,
+    "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+    "uncompressedSha256": "8888888888888888888888888888888888888888888888888888888888888888",
+    "url": "https://turnoagents.com/vm/1.1.0-beta.16/arm64/app.zst"
+  }
+}

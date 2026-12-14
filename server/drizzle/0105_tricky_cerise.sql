@@ -1,0 +1,2 @@
+ALTER TABLE "channels" ADD COLUMN "goal" text;--> statement-breakpoint
+ALTER TABLE "channels" ADD CONSTRAINT "channels_goal_length" CHECK ("channels"."goal" is null or char_length("channels"."goal") <= 500);

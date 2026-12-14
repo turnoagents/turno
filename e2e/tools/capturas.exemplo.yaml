@@ -1,0 +1,32 @@
+# Exemplo de spec do `capturas`. Copie, ajuste e rode:
+#   capturas e2e/tools/capturas.exemplo.yaml --base http://127.0.0.1:3927 --saida /tmp/capturas-exemplo
+base: http://127.0.0.1:3927          # o app (Vite ou montado); --base sobrepõe
+# entrar:                            # login de teste (ou CAPTURAS_EMAIL / CAPTURAS_SENHA no ambiente)
+#   email: qa@turno.local
+#   senha: "..."
+grade:                               # padrão: 1440 e 390, claro e escuro, pt e en
+  larguras: [1440, 390]
+  temas: [claro, escuro]
+  idiomas: [pt, en]
+ignorar:                             # o que as conferências não devem julgar
+  texto: ["Maya Chen"]               # dados de exemplo que não são texto da interface
+  console: ["Query data cannot be undefined"]
+mocks:                               # opcional: respostas de API; sem mocks, o servidor real responde
+  "/api/servers":
+    servers: []
+  "POST /api/projects": { status: 201, body: { project: { id: p1 } } }
+telas:
+  - nome: inicio
+    rota: /
+  - nome: menu-servidores
+    rota: /
+    alturas: { "390": 900 }
+    esperar: "[data-testid=ws-servers]"
+    passos:
+      - clicar: "[data-testid=ws-servers]"
+      - esperar: "[data-testid=ws-servers-menu]"
+  - nome: busca-vazia
+    rota: /projects
+    passos:
+      - clicar: { pt: "papel=button|Adicionar pessoa", en: "papel=button|Add person" }
+      - digitar: { em: { pt: "rotulo=Buscar pessoas", en: "rotulo=Search people" }, texto: zzz }

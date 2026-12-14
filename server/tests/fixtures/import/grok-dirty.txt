@@ -1,0 +1,36 @@
+Claro! Aqui está o pacote que você pediu:
+
+```json
+{
+  "format": "grok-bot-export",
+  "version": 1,
+  "bots": [
+    {
+      "name": "Scout F3",
+      "title": "Pesquisa",
+      "instructions": "Você é o Scout. Encontre fontes e escreva um brief curto.",
+      "memories": ["O time prefere briefs de uma página."],
+      "user_facts": ["A pessoa trabalha em São Paulo."],
+      "skills": [
+        {
+          "name": "Brief F3",
+          "description": "Um brief curto com fontes.",
+          "instructions": "Leia as fontes e escreva o brief com uma seção de lacunas."
+        }
+      ],
+      "routines": [
+        {
+          "name": "Brief da manhã",
+          "instruction": "Envie o brief da manhã.",
+          "schedule_cron": "0 8 * * 1-5",
+          "timezone": "America/Sao_Paulo",
+          "paused": false
+        }
+      ],
+      "apps": [{ "name": "Gmail", "mcp_url": "https://example.test/mcp" }]
+    }
+  ]
+}
+```
+
+Se precisar de mais alguma coisa, me avise.

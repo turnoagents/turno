@@ -1,0 +1,288 @@
+import { buildResponsibilityTurn } from "@openbot/shared/responsibility-turn";
+import type { ComponentCatalog } from "@openbot/toolkit/ports";
+import {
+  createTurnRunner,
+  type IntelligenceLike,
+  type RunnerLike,
+} from "@openbot/toolkit/run-turn";
+import { z } from "zod";
+import { canUseComputer } from "../agents/computer-access";
+import type { AgentProfileStore } from "../agents/profile-store";
+import type { AgentActor } from "../agents/profile-types";
+import {
+  channelLabelForSource,
+  currentRunOrigin,
+  isExternalResponsibilitySource,
+  toolsAllowedFor,
+  withRunOrigin,
+} from "../agents/run-origin";
+import { serverTurnAdmission } from "../agents/turn-admission";
+import {
+  parseApprovalContinuation,
+  parseApprovalResult,
+} from "../approvals/types";
+import {
+  type AuditInitiator,
+  type AuditStore,
+  recordAuditEvent,
+} from "../audit";
+import type { ChannelStore } from "../channels/routes";
+import type { ComputerGateway } from "../computer/gateway";
+import { createHeadlessComputerTools } from "../computer/headless-tools";
+import {
+  createRunTokenEnd,
+  createRunTokenSeats,
+} from "../computer/run-token-file";
+import type { RunTokens } from "../computer/run-tokens";
+import type { ComputerStepService } from "../computer/steps";
+import type { mountCopilotRuntime } from "../copilot";
+import type { Database } from "../db/client";
+import type { DeliveryScope } from "../delivery/types";
+import { guardedTurnRunner } from "../model-accounts/proxy-runs";
+import { productHeadlessBoundary } from "../telemetry/product-boundaries";
+import { markUntrusted } from "../untrusted-content";
+import { createWorkQueue } from "../work/queue";
+import {
+  type BusyRetry,
+  createResponsibilityEngine,
+  type ResponsibilityEngine,
+} from "./engine";
+import { responsibilityTools } from "./tools";
+import { type ResponsibilityStore, whyItRepeats } from "./types";
+
+/**
+ * The deployment's responsibility engine: a responsibility's turn, with the computer when the Bot
+ * may use it and the responsibility's own tools, and its reply posted to the channel it watches.
+ *
+ * Moved out of index.ts verbatim. `notify` is taken as a function because delivery is assigned after
+ * this is created, and a reply reads it when it is posted, never when this is built.
+ */
+export function createServerResponsibilityEngine(deps: {
+  productTelemetry?: import("../telemetry/product").ProductTelemetry;
+  database: Database;
+  responsibilityStore: ResponsibilityStore;
+  routineIntelligence: IntelligenceLike;
+  routineAgentRunner: RunnerLike;
+  componentCatalog: ComponentCatalog;
+  buildAgentFor: Parameters<typeof createTurnRunner>[0]["buildAgentFor"];
+  actorFor: (ownerUserId: string) => Promise<AgentActor>;
+  computerGateway: ComputerGateway | undefined;
+  computerSteps: ComputerStepService;
+  runTokens: RunTokens;
+  githubTokenUrl?: string;
+  agentProfileStore: AgentProfileStore;
+  bootAuditStore: AuditStore;
+  signInService: Parameters<typeof createHeadlessComputerTools>[0]["signIn"];
+  copilotRuntime: Pick<ReturnType<typeof mountCopilotRuntime>, "learning">;
+  channelStore: ChannelStore;
+  notify: (
+    scope: DeliveryScope,
+    input: { id: string; kind: "reply"; text: string },
+  ) => Promise<void>;
+  /** How long a run waits for a busy conversation. `BUSY_RETRY` unless a test says otherwise. */
+  busyRetry?: BusyRetry;
+}): ResponsibilityEngine {
+  const {
+    database,
+    responsibilityStore,
+    routineIntelligence,
+    routineAgentRunner,
+    componentCatalog,
+    buildAgentFor,
+    actorFor,
+    computerGateway,
+    agentProfileStore,
+    bootAuditStore,
+    signInService,
+    copilotRuntime,
+    channelStore,
+  } = deps;
+  const responsibilityQueue = createWorkQueue(database);
+  const runTokenSeats = createRunTokenSeats();
+  const endRunToken = createRunTokenEnd({
+    runTokens: deps.runTokens,
+    seats: runTokenSeats,
+    ...(computerGateway ? { gateway: computerGateway } : {}),
+  });
+  const responsibilityEngine: ResponsibilityEngine = createResponsibilityEngine(
+    {
+      store: responsibilityStore,
+      queue: responsibilityQueue,
+      ...(deps.busyRetry ? { busyRetry: deps.busyRetry } : {}),
+      runTurn: async (context) => {
+        const externalOrigin = isExternalResponsibilitySource(
+          context.event.source,
+        )
+          ? {
+              origin: "external" as const,
+              channel: channelLabelForSource(context.event.source),
+              ownerUserId: context.ownerUserId,
+            }
+          : { origin: "owner" as const, ownerUserId: context.ownerUserId };
+        const initiator: AuditInitiator = {
+          kind: "responsibility",
+          id: context.responsibilityId,
+        };
+        const tools = responsibilityTools({
+          store: responsibilityStore,
+          engine: responsibilityEngine,
+          ownerUserId: context.ownerUserId,
+          agentId: context.agentId,
+          channelId: context.channelId,
+          responsibilityRunId: context.runId,
+        });
+        const runner = createTurnRunner({
+          ...(deps.productTelemetry
+            ? {
+                prepareRunInput: productHeadlessBoundary(deps.productTelemetry),
+                onKnownStop: deps.productTelemetry.stopKnown,
+              }
+            : {}),
+          admission: serverTurnAdmission,
+          intelligence: routineIntelligence,
+          runner: routineAgentRunner,
+          components: componentCatalog,
+          claimRunId: ({ runId, userId, agentId }) => {
+            const claim = deps.runTokens.claim({ runId, userId, agentId });
+            if (claim.reassignedFrom) {
+              void recordAuditEvent(bootAuditStore, {
+                eventType: "run.id_reassigned",
+                targetType: "run",
+                targetId: claim.runId,
+                actorUserId: userId,
+                initiator,
+                payload: {
+                  requestedRunId: claim.reassignedFrom,
+                  adoptedRunId: claim.runId,
+                },
+              }).catch(() => undefined);
+            }
+            return claim.runId;
+          },
+          buildAgentFor: (input) => buildAgentFor({ ...input, initiator }),
+          toolsForTurn: async ({ runId }) => {
+            const actor = await actorFor(context.ownerUserId);
+            let computer: ReturnType<typeof createHeadlessComputerTools> = [];
+            /*
+             * NO COMPUTER, NO PROFILE READ. The old expression short-circuited on
+             * `computerGateway &&`; hoisting the read out made every no-computer turn depend on a
+             * store the caller may not provide (the goal-run tests pass `{} as never`), and the
+             * synchronous throw escaped the `.catch`.
+             */
+            if (computerGateway && currentRunOrigin().origin !== "external") {
+              const profile = await agentProfileStore
+                .get(actor, context.agentId)
+                .catch(() => null);
+              // A Team Bot's teammate uses the Bot, not its owner's signed-in computer.
+              if (canUseComputer(profile, actor)) {
+                const seat = await computerGateway.seatFor(
+                  context.agentId,
+                  actor.id,
+                );
+                const runToken = deps.githubTokenUrl
+                  ? {
+                      runId,
+                      userId: context.ownerUserId,
+                      agentId: context.agentId,
+                      url: deps.githubTokenUrl,
+                      issue: () =>
+                        deps.runTokens.issue({
+                          runId,
+                          userId: context.ownerUserId,
+                          agentId: context.agentId,
+                        }),
+                      seats: runTokenSeats,
+                    }
+                  : undefined;
+                computer = createHeadlessComputerTools({
+                  gateway: computerGateway,
+                  seat,
+                  actor: { id: actor.id, userId: actor.id, initiator },
+                  auditStore: bootAuditStore,
+                  steps: deps.computerSteps,
+                  ...(context.threadId ? { threadId: context.threadId } : {}),
+                  runId,
+                  ...(signInService ? { signIn: signInService } : {}),
+                  ...(runToken ? { runToken } : {}),
+                });
+              }
+            }
+            return toolsAllowedFor(currentRunOrigin(), [
+              ...computer,
+              ...tools.map((tool) => ({
+                definition: {
+                  name: tool.name,
+                  description: tool.description,
+                  parameters: z.toJSONSchema(tool.parameters),
+                },
+                execute: (args: unknown) => tool.execute(args),
+              })),
+            ]);
+          },
+          onRunEnd: endRunToken,
+          learningContainerForThread: (input) =>
+            copilotRuntime.learning?.containerForThread(input) ??
+            Promise.resolve(undefined),
+        });
+        const saved = context.continuation;
+        const snapshot = saved
+          ? parseApprovalContinuation(saved.waiting.continuation)
+          : undefined;
+        const toolResult = saved
+          ? parseApprovalResult(saved.response)
+          : undefined;
+        return withRunOrigin(externalOrigin, () =>
+          guardedTurnRunner(runner)({
+            ownerUserId: context.ownerUserId,
+            routineId: context.responsibilityId,
+            agentId: context.agentId,
+            threadId: context.threadId,
+            initiator,
+            signal: context.signal,
+            ...(snapshot && toolResult
+              ? {
+                  continuation: {
+                    snapshot,
+                    result: toolResult,
+                    messageId: `responsibility-result:${context.runId}:${snapshot.toolCallId}`,
+                  },
+                }
+              : {}),
+            instruction: buildResponsibilityTurn({
+              instruction: context.instruction,
+              successCriteria: context.successCriteria,
+              progress: context.progress,
+              trigger: context.event,
+              eventData: markUntrusted(
+                JSON.stringify(context.event.payload),
+                `${context.event.source} event`,
+              ),
+              responsibilityId: context.responsibilityId,
+              ...(context.repeats
+                ? { repeats: whyItRepeats(context.repeats) }
+                : {}),
+            }),
+          }),
+        );
+      },
+      onReply: async (context, text) => {
+        await channelStore.recordActivity(
+          await actorFor(context.ownerUserId),
+          context.channelId,
+          { text, agentId: context.agentId, at: new Date() },
+          { id: `responsibility:${context.runId}` },
+        );
+        await deps.notify(
+          {
+            ownerUserId: context.ownerUserId,
+            channelId: context.channelId,
+            agentId: context.agentId,
+            threadId: context.threadId,
+          },
+          { id: `responsibility:${context.runId}`, kind: "reply", text },
+        );
+      },
+    },
+  );
+  return responsibilityEngine;
+}

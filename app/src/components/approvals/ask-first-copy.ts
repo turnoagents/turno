@@ -1,0 +1,25 @@
+/*
+ * The words for what always asks and for the "Always ask before making changes" switch, shared by
+ * onboarding's Welcome and Settings → Approvals so the two never say different things.
+ *
+ * Each sentence is what server/src/approvals/policy.ts does:
+ * - Deleting, sending, sharing, posting and paying in an app or on a website ask with the switch
+ *   off. Open by default: the person can allow each once, for a conversation, or always, unless the
+ *   admin set that kind to ask every time.
+ * - A password or other sign-in detail changed on a website is a hand-off: only the person has it.
+ * - The switch asks before every change that isn't a read, a Bot's own workspace included, unless a
+ *   rule allows it.
+ * - A Bot's own workspace (`computer_write_file`, `computer_run_command`) is left out of the safety
+ *   asks, so deleting a file there asks only when the switch, Auto-review or a rule says so.
+ */
+
+export const ALWAYS_ASKS =
+  "Agents ask for your approval before deleting, sending, sharing, posting, or paying in your apps or on websites. You can allow each one once, for a conversation, or always.";
+
+export const HANDED_TO_YOU =
+  "Agents leave changing a password on a website for you to do yourself.";
+
+export const ASK_FIRST_TITLE = "Always ask before making changes";
+
+export const ASK_FIRST_DESCRIPTION =
+  "Require your approval for every change to your apps, websites, and files, including routine edits and updates.";

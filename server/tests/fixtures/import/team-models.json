@@ -1,0 +1,105 @@
+{
+  "format": "openbot-instance-transfer",
+  "version": 1,
+  "source": { "app": "openbot" },
+  "agents": [
+    {
+      "key": "agent_team_iris",
+      "name": "Iris",
+      "title": "Design",
+      "description": "Direção visual.",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5.5",
+      "skills": [],
+      "routines": [],
+      "memories": []
+    },
+    {
+      "key": "agent_team_pixel",
+      "name": "Pixel",
+      "title": "Frontend",
+      "description": "Interfaces.",
+      "provider": "claude-code",
+      "model": "claude-sonnet-5.5",
+      "skills": [],
+      "routines": [],
+      "memories": []
+    },
+    {
+      "key": "agent_team_vertice",
+      "name": "Vértice",
+      "title": "Backend",
+      "description": "Servidor.",
+      "provider": "commandcode",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "reasoningEffort": "max",
+      "backupModels": ["commandcode-claude/claude-haiku-5-5"],
+      "skills": [],
+      "routines": [],
+      "memories": []
+    },
+    {
+      "key": "agent_team_nexus",
+      "name": "Nexus",
+      "title": "Backend",
+      "description": "Integrações.",
+      "provider": "commandcode",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "reasoningEffort": "max",
+      "backupModels": ["commandcode-claude/claude-haiku-5-5"],
+      "skills": [],
+      "routines": [],
+      "memories": []
+    },
+    {
+      "key": "agent_team_prisma",
+      "name": "Prisma",
+      "title": "Frontend",
+      "description": "Interfaces.",
+      "provider": "commandcode",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "reasoningEffort": "max",
+      "backupModels": ["commandcode-claude/claude-haiku-5-5"],
+      "skills": [],
+      "routines": [],
+      "memories": []
+    },
+    {
+      "key": "agent_team_sentinel",
+      "name": "Sentinel",
+      "title": "QA",
+      "description": "Testes.",
+      "provider": "commandcode",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "reasoningEffort": "max",
+      "backupModels": ["commandcode-claude/claude-haiku-5-5"],
+      "skills": [],
+      "routines": [],
+      "memories": []
+    },
+    {
+      "key": "agent_team_atlas",
+      "name": "Atlas",
+      "title": "CTO",
+      "description": "Coordenação.",
+      "provider": "claude-code",
+      "model": "claude-opus-5-5",
+      "skills": [],
+      "routines": [],
+      "memories": []
+    },
+    {
+      "key": "agent_team_no_equivalent",
+      "name": "Sem equivalente",
+      "title": "Exemplo",
+      "description": "Modelo que o Turno não oferece.",
+      "provider": "acme",
+      "model": "modelo-x",
+      "backupModels": ["acme/reserva-x"],
+      "skills": [],
+      "routines": [],
+      "memories": []
+    }
+  ],
+  "channels": []
+}

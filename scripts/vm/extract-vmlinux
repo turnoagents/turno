@@ -1,0 +1,39 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# extract-vmlinux — extract the uncompressed vmlinux from a kernel image.
+# Adapted from the Linux kernel's scripts/extract-vmlinux (GPL-2.0-only). The kernel source and
+# this script are offered with the kernel binary, as the GPL requires (see #491 M7 / NOTICES).
+#
+# The Alpine linux-virt vmlinuz is a PE32+ EFI stub with the gzip payload at an offset; this script
+# finds the compressed stream and writes the raw Image the vfkit boots.
+
+check_vmlinux()
+{
+	readelf -h "$1" > /dev/null 2>&1 || return 1
+	cat "$1"
+	exit 0
+}
+
+try_decompress()
+{
+	for pos in $(tr "$1\n$2" "\n$2=" < "$img" | grep -abo "^$2"); do
+		pos=${pos%%:*}
+		tail -c+"$pos" "$img" | $3 > "$tmp" 2> /dev/null
+		check_vmlinux "$tmp"
+	done
+}
+
+img="$1"
+tmp="$img.extract.$$"
+trap 'rm -f "$tmp"' EXIT
+
+try_decompress '\037\213\010' xy    gunzip
+try_decompress '\3757zXZ\000' abcde unxz
+try_decompress 'BZh'          xy    bunzip2
+try_decompress '\135\0\0\0'   xxx   unlzma
+try_decompress '\211\114\132' xy    'lzop -d'
+try_decompress '\002!L\030'   xxx   'lz4 -d'
+try_decompress '(\265/\375'   xxx   unzstd
+
+exit 1

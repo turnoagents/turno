@@ -1,0 +1,23 @@
+# Build context hygiene. Without this the whole tree ships to the daemon, including every
+# node_modules and every local artifact, which is slow and puts a developer's .env in an image.
+node_modules
+**/node_modules
+.git
+.env
+.env.*
+!.env.example
+dist
+**/dist
+app/dist
+.nx
+*.log
+.DS_Store
+assets/*.svg
+# THE SERVER'S TEST SUITE DOES NOT SHIP (#417). It is 884 files and 14 MB, and the public image was
+# carrying them: fixtures, expected values and the names of internal routes and authorization rules,
+# there for anyone who pulls it. Only the server: `app/tests` is part of the app's build context and
+# the build stages need it. The final `COPY server server` also excludes these by path, so a build
+# whose context predates this file still leaves them out.
+server/tests
+server/**/*.test.ts
+server/**/*.spec.ts

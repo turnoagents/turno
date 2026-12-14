@@ -1,0 +1,6 @@
+channels:
+  - id: personal-assistant
+    name: ${PRODUCT_NAME}
+    description: Peça ajuda com qualquer coisa do seu dia.
+    permitted_agents: [personal-assistant]
+    allowed_groups: [all]

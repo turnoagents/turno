@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "status": "ready",
+  "vmVersion": "0.23.1",
+  "arch": "arm64",
+  "minMacOS": "14.0",
+  "files": [
+    {
+      "name": "vfkit",
+      "version": "0.23.1",
+      "size": 31736928,
+      "sha256": "030bf7c141e44acf21fb08057e8ea62231c5b8f1d958d28be295d4b9a4fa96c4",
+      "uncompressedSha256": "030bf7c141e44acf21fb08057e8ea62231c5b8f1d958d28be295d4b9a4fa96c4",
+      "url": "https://github.com/turnoagents/releases/releases/download/v0.23.1/turno-vm-arm64-vfkit"
+    },
+    {
+      "name": "kernel",
+      "version": "0.23.1",
+      "size": 34799616,
+      "sha256": "1bfc38af2c13874df2c4e5ae5242cd44d619b7ddf1773fe1019a73067231bdcb",
+      "uncompressedSha256": "1bfc38af2c13874df2c4e5ae5242cd44d619b7ddf1773fe1019a73067231bdcb",
+      "url": "https://github.com/turnoagents/releases/releases/download/v0.23.1/turno-vm-arm64-kernel"
+    },
+    {
+      "name": "initrd",
+      "version": "0.23.1",
+      "size": 6251015,
+      "sha256": "57498bc06977703e78234a9da9b48ab71d9dcc407f33cf4c9ddad276a5d49b0f",
+      "uncompressedSha256": "57498bc06977703e78234a9da9b48ab71d9dcc407f33cf4c9ddad276a5d49b0f",
+      "url": "https://github.com/turnoagents/releases/releases/download/v0.23.1/turno-vm-arm64-initrd"
+    }
+  ],
+  "base": {
+    "version": "0.23.1",
+    "size": 1177458507,
+    "sha256": "c99ef7bce21b5ab629a5fde0dd855e2db1161b619f2fc0eb2aae46a77f83ae82",
+    "uncompressedSha256": "5271ef225bc24219195f821a31cafeb8004b572238f30a2659db404acece71c4",
+    "url": "https://github.com/turnoagents/releases/releases/download/v0.23.1/turno-vm-arm64-rootfs.zst"
+  },
+  "app": {
+    "version": "0.23.1",
+    "size": 413,
+    "sha256": "334f6e74b923ced90c4e670c9a8092ff0e9fd2551a6df98267da6b367ed1f0af",
+    "uncompressedSha256": "4824a2532acbec131ed48c50c16997738048ff2002f4d20838ba9a6df812e37c",
+    "url": "https://github.com/turnoagents/releases/releases/download/v0.23.1/turno-vm-arm64-app.zst"
+  }
+}

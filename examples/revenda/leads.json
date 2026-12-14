@@ -1,0 +1,65 @@
+[
+  {
+    "id": "L-001",
+    "name": "Ana Ribeiro",
+    "vehicle": "Hatch compacto 2021",
+    "lastContactAt": "2026-09-01",
+    "channel": "WhatsApp"
+  },
+  {
+    "id": "L-002",
+    "name": "Bruno Carvalho",
+    "vehicle": "SUV compacto 2022",
+    "lastContactAt": "2026-09-18",
+    "channel": "telefone"
+  },
+  {
+    "id": "L-003",
+    "name": "Camila Nunes",
+    "vehicle": "Sedã executivo 2020",
+    "lastContactAt": "2026-08-27",
+    "channel": "e-mail"
+  },
+  {
+    "id": "L-004",
+    "name": "Diego Martins",
+    "vehicle": "Picape média 2023",
+    "lastContactAt": "2026-10-02",
+    "channel": "WhatsApp"
+  },
+  {
+    "id": "L-005",
+    "name": "Elisa Prado",
+    "vehicle": "Hatch entrada 2019",
+    "lastContactAt": "2026-07-30",
+    "channel": "Instagram"
+  },
+  {
+    "id": "L-006",
+    "name": "Fábio Teixeira",
+    "vehicle": "SUV sete lugares 2021",
+    "lastContactAt": "2026-09-25",
+    "channel": "telefone"
+  },
+  {
+    "id": "L-007",
+    "name": "Gabriela Souza",
+    "vehicle": "Elétrico compacto 2024",
+    "lastContactAt": "2026-10-05",
+    "channel": "e-mail"
+  },
+  {
+    "id": "L-008",
+    "name": "Henrique Lima",
+    "vehicle": "Sedã híbrido 2022",
+    "lastContactAt": "2026-08-12",
+    "channel": "WhatsApp"
+  },
+  {
+    "id": "L-009",
+    "name": "Isabela Rocha",
+    "vehicle": "Hatch compacto 2023",
+    "lastContactAt": "2026-11-06",
+    "channel": "telefone"
+  }
+]

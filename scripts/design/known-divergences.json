@@ -1,0 +1,22 @@
+[
+  {
+    "id": "medida:layout/toolbar",
+    "motivo": "Figma 48 x README 56 (Barra da página). A variável do Figma contradiz a documentação.",
+    "dono": "Atlas"
+  },
+  {
+    "id": "medida:layout/header",
+    "motivo": "64 no Figma; nenhuma das 12 cascas medidas usa esse valor.",
+    "dono": "Atlas"
+  },
+  {
+    "id": "medida:layout/tabstrip",
+    "motivo": "36 no Figma; a faixa de abas não existe no app atual.",
+    "dono": "Atlas"
+  },
+  {
+    "id": "medida:layout/mobile-tabbar",
+    "motivo": "56 no Figma; a barra de abas do 390 não está medida no app.",
+    "dono": "Atlas"
+  }
+]

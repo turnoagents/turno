@@ -1,0 +1,1 @@
+ALTER TABLE "attachments" ADD COLUMN "delivered_agent_id" text;

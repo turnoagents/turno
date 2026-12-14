@@ -1,0 +1,3 @@
+[test]
+# The central is a separate service; it does not load the app's DOM preload.
+preload = []

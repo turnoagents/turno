@@ -1,0 +1,33 @@
+{
+  "_caso": "transitorio-429",
+  "_origem": "NousResearch/hermes-agent#163439 (test_credential_pool_bench_kinds.py: test_a_reload_keeps_the_short_timer_of_a_throttle_bench)",
+  "_provider": "openrouter",
+  "accounts": [
+    {
+      "id": "key0",
+      "label": "Principal",
+      "lastErrorCode": 429,
+      "modelCooldowns": {},
+      "pauseReason": "transient",
+      "pausedUntil": 1795291686,
+      "priority": 0,
+      "provider": "openrouter",
+      "status": "exhausted",
+      "type": "api_key"
+    },
+    {
+      "id": "key1",
+      "label": "Reserva",
+      "lastErrorCode": null,
+      "modelCooldowns": {},
+      "pauseReason": null,
+      "pausedUntil": null,
+      "priority": 1,
+      "provider": "openrouter",
+      "status": "ok",
+      "type": "api_key"
+    }
+  ],
+  "createdId": null,
+  "strategy": "fill_first"
+}

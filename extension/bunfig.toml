@@ -1,0 +1,16 @@
+[test]
+# The same declaration as the bunfig.toml at the repository root, with the paths written relative to
+# this directory.
+#
+# Bun reads bunfig.toml from the current working directory and nowhere else, so the root one applies
+# to `bun test extension/tests` run from the root and not to `bun test` run from here. Without this
+# file nothing evaluates Base UI while a DOM exists (see app/tests/preload.ts): its layout effect is
+# fixed as a no-op, every Dialog mounts nothing, and each test that opens one waits out
+# testing-library's one-second timeout and fails while passing from the root.
+#
+# This package went without one, and eight tests in options.test.tsx plus the Recorder's discard and
+# disconnect dialogs were red for it — the dialogs they clicked never mounted. Its components come
+# from `app/src` through the `@/` alias, so it needs the same two preloads.
+#
+# server/tests/bunfig-preload.test.ts fails if this list stops agreeing with the root one.
+preload = ["../server/scripts/test-preload.ts", "../app/tests/preload.ts"]

@@ -1,0 +1,121 @@
+{
+  "_nota": "Lote 4 do catálogo de Conexões (12/11/2026): fornecedores que pedem client_secret. O administrador cadastra o cliente no fornecedor (como o Google de hoje). Escopos publicados pelo fornecedor; readOnly só quando todos são de leitura. Ficaram fora: make (sem escopos publicados), 2chat (domínio diferente sem link), ahrefs e workable (não publicam método de token).",
+  "_categorias": {},
+  "salesloft": {
+    "titulo": "Salesloft",
+    "categoria": "Sales and CRM",
+    "resumo": "Look up people, accounts and opportunities in Salesloft.",
+    "resumo_pt": "Consulte pessoas, contas e oportunidades no Salesloft.",
+    "cliente": "admin",
+    "escopos": [
+      "accounts:read",
+      "conversations:read",
+      "opportunities:read",
+      "people:read",
+      "team:read"
+    ],
+    "solo_leitura": true
+  },
+  "lusha": {
+    "titulo": "Lusha",
+    "categoria": "Sales and CRM",
+    "resumo": "Look up business contacts and company data.",
+    "resumo_pt": "Consulte contatos comerciais e dados de empresas.",
+    "cliente": "admin",
+    "escopos": ["mcp"],
+    "solo_leitura": false
+  },
+  "zoominfo": {
+    "titulo": "ZoomInfo",
+    "categoria": "Sales and CRM",
+    "resumo": "Look up company and contact data for prospecting.",
+    "resumo_pt": "Consulte dados de empresas e contatos para prospecção.",
+    "cliente": "admin",
+    "escopos": ["openid", "offline_access", "zi_mcp"],
+    "solo_leitura": false
+  },
+  "pandadoc": {
+    "titulo": "PandaDoc",
+    "categoria": "Documents and knowledge",
+    "resumo": "Look up documents and their status in PandaDoc.",
+    "resumo_pt": "Consulte documentos e o status deles no PandaDoc.",
+    "cliente": "admin",
+    "escopos": ["read", "documents:read"],
+    "solo_leitura": true
+  },
+  "pennylane": {
+    "titulo": "Pennylane",
+    "categoria": "Finance and payments",
+    "resumo": "Look up accounting, invoices and financial reports.",
+    "resumo_pt": "Consulte contabilidade, faturas e relatórios financeiros.",
+    "cliente": "admin",
+    "escopos": [
+      "mcp:account:read",
+      "mcp:changelog:read",
+      "mcp:companies:read",
+      "mcp:company:read",
+      "mcp:customer:read",
+      "mcp:customer_invoice:read",
+      "mcp:customer_payment:read",
+      "mcp:financial_report:read",
+      "mcp:firm_file:read",
+      "mcp:journal:read",
+      "mcp:ledger_account:read",
+      "mcp:ledger_entry:read",
+      "mcp:ledger_entry_line:read",
+      "mcp:product:read",
+      "mcp:supplier:read",
+      "mcp:supplier_invoice:read",
+      "mcp:supplier_payment:read",
+      "mcp:tax_return:read",
+      "mcp:transaction:read",
+      "mcp:trial_balance:read",
+      "mcp:vat_return:read",
+      "openid"
+    ],
+    "solo_leitura": true
+  },
+  "miro": {
+    "titulo": "Miro",
+    "categoria": "Design and creative",
+    "resumo": "Look up boards in Miro.",
+    "resumo_pt": "Consulte quadros no Miro.",
+    "cliente": "admin",
+    "escopos": ["boards:read", "openid"],
+    "solo_leitura": true
+  },
+  "supabase": {
+    "titulo": "Supabase",
+    "categoria": "Development and hosting",
+    "resumo": "Look up projects, databases and storage in Supabase.",
+    "resumo_pt": "Consulte projetos, bancos e storage no Supabase.",
+    "cliente": "admin",
+    "escopos": [
+      "organizations:read",
+      "projects:read",
+      "database:read",
+      "analytics:read",
+      "edge_functions:read",
+      "storage:read"
+    ],
+    "solo_leitura": true
+  },
+  "gitlab": {
+    "titulo": "GitLab",
+    "categoria": "Development and hosting",
+    "resumo": "Look up repositories and project data in GitLab.",
+    "resumo_pt": "Consulte repositórios e dados de projetos no GitLab.",
+    "cliente": "admin",
+    "escopos": ["mcp", "read_api", "read_user", "read_repository", "openid"],
+    "solo_leitura": false
+  },
+  "coda": {
+    "titulo": "Coda",
+    "categoria": "Documents and knowledge",
+    "resumo": "Look up docs and tables in Coda.",
+    "resumo_pt": "Consulte documentos e tabelas no Coda.",
+    "cliente": "admin",
+    "escopos": ["mcp:all"],
+    "solo_leitura": false
+  }
+}

@@ -1,0 +1,24 @@
+server/tests/entra-obo.integration.test.ts|Entra/OBO: valida o ID token com a Microsoft real; o dublê local de emissor/JWKS não passa no first sign-in do Better Auth.
+server/tests/setup-checklist.test.ts|Computador: precisa de um agent-computer/VM para abrir a tela de setup; coberto na VM do #491 (itens 4 e 6).
+server/tests/browser-routes.integration.test.ts|Computador: precisa do agent-computer para abrir o navegador da pessoa.
+server/tests/egress-policy-delivery.integration.test.ts|Computador: precisa do agent-computer para aplicar a política de rede.
+server/tests/adv234-gh-e2e.test.ts|Computador: precisa do agent-computer e da porta do wrapper /exec.
+server/tests/computer-own-token.test.ts|Computador: precisa do agent-computer com token próprio.
+server/tests/computer-terminal.test.ts|Computador: precisa do agent-computer para o terminal.
+server/tests/run-model.test.ts|Modelo: depende do catálogo de modelos/planos da implantação.
+server/tests/model-choice.integration.test.ts|Modelo: depende do catálogo de modelos e do banco.
+server/tests/model-account-strategy.integration.test.ts|Modelo: depende do catálogo de contas/estratégias.
+server/tests/model-picker-every-sign-in.test.ts|Modelo: depende do catálogo de modelos por provedor.
+server/tests/tasks-connected-apps.integration.test.ts|Apps conectados: depende de credenciais/modelo e dos apps externos.
+server/tests/subagent.integration.test.ts|Modelo: o subagente usa o catálogo e o provedor configurado.
+server/tests/proactive-check-in.integration.test.ts|Modelo: o check-in usa o modelo e as ferramentas configuradas.
+server/tests/proactive-store.integration.test.ts|Modelo: o store proativo depende do modelo e do banco.
+server/tests/plugin-connect-route.test.ts|Plugin/rede: registro dinâmico do fornecedor e chamada externa.
+server/tests/plugin-oauth-callback.test.ts|Plugin/rede: callback OAuth do fornecedor.
+server/tests/plugin-access-only-grant.test.ts|Plugin/rede: grant de acesso contra um fornecedor externo.
+server/tests/plugin-reconnect.integration.test.ts|Plugin/rede: reconexão contra um fornecedor externo.
+server/tests/plugin-credential-binding.integration.test.ts|Plugin/rede: vínculo de credencial contra um fornecedor externo.
+server/tests/web-research.test.ts|MCP/rede: listagem com token contra um dublê local de transporte MCP que ainda não satisfaz o cliente.
+server/tests/learning-langgraph.test.ts|Modelo/rede: provedor real do LangGraph.
+server/tests/learning-mastra.test.ts|Dependência: o pacote agent-mastra não tem @mastra/core instalado neste Mac.
+server/tests/hermes-admission.integration.test.ts|Processo/rede: sobe e derruba um servidor Hermes real.

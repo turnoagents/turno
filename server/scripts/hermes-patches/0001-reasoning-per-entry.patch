@@ -1,0 +1,30 @@
+# OpenBot patch 0001: reasoning effort per account route.
+#
+# Upstream keys agent.reasoning_overrides by model name. OpenBot can reach the same model through
+# several accounts, each with its own effort, so the effort of a fallback entry is keyed by that
+# entry's base_url plus the model. A present null means "this model's own default": the global
+# agent.reasoning_effort must never leak into a fallback entry.
+#
+# Applies to NousResearch/hermes-agent at 3b421578588243f920886e6fe79a6faa87ea026e, installed by
+# server/scripts/hermes-runtime-install.sh. Upstream remains MIT licensed; the installer keeps and
+# checks its LICENSE before running anything.
+#
+--- a/agent/route_binding.py
++++ b/agent/route_binding.py
+@@ -90,6 +90,16 @@
+     agent._ensure_lmstudio_runtime_loaded()  # LM Studio: preload before probing context length
+     _update_fallback_context_compressor(agent)
+     _reresolve_fallback_reasoning_config(agent)
++    # OpenBot: distinguish the same model reached through different account routes.
++    # A present null explicitly uses the model's own default instead of the global effort.
++    from hermes_cli.config import load_config
++    from hermes_constants import parse_reasoning_effort
++    cfg = load_config() or {}
++    routes = (cfg.get("agent") or {}).get("openbot_fallback_reasoning") or {}
++    route = routes.get((entry.get("base_url") or "").strip().rstrip("/"), {})
++    if isinstance(route, dict) and entry.get("model") in route:
++        effort = route[entry["model"]]
++        agent.reasoning_config = parse_reasoning_effort(effort) if effort is not None else None
+     _rescope_fallback_extra_body(agent, old_model, old_provider, old_base_url)
+     return old_model, old_provider
+ 

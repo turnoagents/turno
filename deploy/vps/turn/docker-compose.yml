@@ -1,0 +1,99 @@
+# The central and coturn, beside the Turno VPS.
+#
+# This is a deployment template, not a source of secrets. The real values live in a 0600 `.env`
+# beside this file, written on the server; the image is built outside the CAX11 and loaded there.
+name: turno-turn
+
+services:
+  # The named volume is born root-owned; coturn runs as nobody. This one-shot hands the log
+  # directory to the TURN user before either reader starts.
+  turn-log-init:
+    image: alpine:3.22
+    command: ["sh", "-c", "mkdir -p /var/log/turno && chown -R 65534:65534 /var/log/turno"]
+    volumes:
+      - turno-turn-logs:/var/log/turno
+
+  turno-turn-central:
+    image: ${TURN_CENTRAL_IMAGE:?set TURN_CENTRAL_IMAGE to the loaded arm64 image}
+    container_name: turno-turn-central
+    restart: unless-stopped
+    environment:
+      CENTRAL_TURN_PORT: "3200"
+      CENTRAL_TURN_DB: /data/turn-usage.sqlite
+      CENTRAL_COMPUTERS_DB: /data/computers.sqlite
+      TURN_LOG_PATH: /var/log/turno/turn.log
+      ACCOUNT_SIGNING_SECRET: ${ACCOUNT_SIGNING_SECRET:?set ACCOUNT_SIGNING_SECRET}
+      CENTRAL_SIGNALING_ORIGIN: ${CENTRAL_SIGNALING_ORIGIN:?set CENTRAL_SIGNALING_ORIGIN}
+      TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:?set TURN_SHARED_SECRET}
+      TURN_COLLECTOR_SECRET: ${TURN_COLLECTOR_SECRET:?set TURN_COLLECTOR_SECRET}
+    volumes:
+      - turno-central-data:/data
+      - turno-turn-logs:/var/log/turno:ro
+    expose:
+      - "3200"
+    networks:
+      - turno-central
+      - turno-app
+    depends_on:
+      turn-log-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "bun -e \"const r=await fetch('http://127.0.0.1:3200/health');process.exit(r.ok?0:1)\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    mem_limit: 256m
+    cpus: 0.50
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+  # Host networking: the relay range never crosses Docker's NAT, and UFW sees the sockets.
+  coturn:
+    image: coturn/coturn:4.6.3
+    container_name: turno-coturn
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./turnserver.conf:/etc/coturn/turnserver.conf:ro
+      - ./certs:/etc/coturn/certs:ro
+      - turno-turn-logs:/var/log/turno
+    command: ["-c", "/etc/coturn/turnserver.conf"]
+    depends_on:
+      turn-log-init:
+        condition: service_completed_successfully
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 192m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+networks:
+  turno-central:
+    name: turno-turn-central
+  # The network the Turno compose created (`docker compose -p turno`). Caddy is already on it.
+  turno-app:
+    external: true
+    name: turno_app
+
+volumes:
+  turno-central-data:
+    name: turno-central-data
+  turno-turn-logs:
+    name: turno-turn-logs

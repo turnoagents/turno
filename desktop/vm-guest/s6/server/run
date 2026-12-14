@@ -1,0 +1,59 @@
+#!/bin/sh
+exec 2>&1
+set -a
+. /opt/turno/image-env 2>/dev/null || true
+. /opt/turno-env 2>/dev/null || true
+set +a
+# The install secret is read from its file (#425): a rotation writes the file, and neither this
+# process's environment nor anything it starts carries the secret itself.
+if [ -s /opt/turno-install/install-token ]; then
+  export OPENBOT_INSTALL_TOKEN_FILE=/opt/turno-install/install-token
+  unset OPENBOT_INSTALL_TOKEN
+fi
+
+# #751 r2: allow only apiuser (server + worker) to reach a local Mac LLM on the vfkit gateway
+# when OPENAI_BASE_URL targets 192.168.64.1:<port>. Idempotent across restarts via flush.
+NFT=$(command -v nft || echo /usr/sbin/nft)
+if [ -x "$NFT" ] && "$NFT" list chain inet turno server_host >/dev/null 2>&1; then
+  "$NFT" flush chain inet turno server_host 2>/dev/null || true
+  LOCAL_PORT=""
+  case "${OPENAI_BASE_URL:-}" in
+    http://*|https://*)
+      SCHEME=${OPENAI_BASE_URL%%://*}
+      REST=${OPENAI_BASE_URL#*://}
+      AUTH=${REST%%[/?#]*}
+      AUTH=${AUTH##*@}
+      HOST=${AUTH%%:*}
+      if [ "$HOST" = "192.168.64.1" ]; then
+        if [ "$AUTH" != "$HOST" ]; then
+          CANDIDATE=${AUTH#*:}
+        elif [ "$SCHEME" = "https" ]; then
+          CANDIDATE=443
+        else
+          CANDIDATE=80
+        fi
+        case "$CANDIDATE" in
+          ''|*[!0-9]*) ;;
+          *)
+            if [ "$CANDIDATE" -ge 1 ] && [ "$CANDIDATE" -le 65535 ]; then
+              LOCAL_PORT="$CANDIDATE"
+            fi
+            ;;
+        esac
+      fi
+      ;;
+  esac
+  if [ -n "$LOCAL_PORT" ]; then
+    API_UID=$(id -u apiuser 2>/dev/null || true)
+    if [ -n "$API_UID" ]; then
+      "$NFT" add rule inet turno server_host meta skuid "$API_UID" ip daddr 192.168.64.1 tcp dport "$LOCAL_PORT" accept 2>/dev/null || true
+      echo "server: nft server_host allow apiuser($API_UID) -> 192.168.64.1:$LOCAL_PORT" > /dev/console 2>/dev/null || true
+    fi
+  else
+    echo "server: nft server_host empty (no local gateway OPENAI_BASE_URL)" > /dev/console 2>/dev/null || true
+  fi
+fi
+
+cd /app/server
+export HOME=/home/apiuser
+exec s6-setuidgid apiuser /usr/local/bin/bun src/index.ts

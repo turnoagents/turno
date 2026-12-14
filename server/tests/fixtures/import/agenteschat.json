@@ -1,0 +1,40 @@
+{
+  "format": "agenteschat.bundle",
+  "version": 1,
+  "source": { "app": "agenteschat", "ref": "org-f3", "name": "Agentes F3" },
+  "agents": [
+    {
+      "key": "ana",
+      "name": "Ana",
+      "role": "Pesquisadora",
+      "instructions": "Você é a Ana. Cite as fontes.",
+      "skills": ["brief"]
+    }
+  ],
+  "skills": [
+    {
+      "key": "brief",
+      "markdown": "---\nname: Brief F3\ndescription: Brief curto com fontes.\n---\n\nLeia as fontes e escreva o brief.\n"
+    }
+  ],
+  "routines": [
+    {
+      "key": "daily",
+      "name": "Brief diário",
+      "agent": "ana",
+      "prompt": "Envie o brief do dia.",
+      "trigger": { "cron": "0 8 * * 1-5", "timezone": "America/Sao_Paulo" }
+    }
+  ],
+  "notes": [
+    {
+      "key": "n1",
+      "agent": "ana",
+      "kind": "fact",
+      "content": "O time prefere briefs de uma página."
+    }
+  ],
+  "channels": [
+    { "key": "c1", "name": "Pesquisa", "agents": [{ "key": "ana" }] }
+  ]
+}

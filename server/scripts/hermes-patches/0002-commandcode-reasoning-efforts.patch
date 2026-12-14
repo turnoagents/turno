@@ -1,0 +1,394 @@
+# OpenBot patch 0002: CommandCode declares its reasoning-effort levels (#398).
+#
+# CommandCode validates ``reasoning_effort`` per model and refuses a level the model does not
+# publish. Its plugin read only /models, so an effort the model rejects went to the API raw. The
+# catalog at GET /models?view=client carries ``reasoningEfforts`` per model and its
+# ``refreshAfterSeconds``; this patch reads it in the background, caches it (memory + a disk
+# mirror per Hermes home) and answers the provider hook ``supported_reasoning_efforts`` from that
+# cache. The hook is on the request hot path, so it never does HTTP itself — a cold cache answers
+# None and starts one background fetch (providers/base.py, the hook's own contract).
+#
+# The clamp rides the profile's ``build_api_kwargs_extras``, which is where a profile that owns
+# the wire decides what the request carries: the requested effort is replaced with the nearest
+# weaker published level before the request exists.
+#
+# Applies to NousResearch/hermes-agent at 3b421578588243f920886e6fe79a6faa87ea026e, installed by
+# server/scripts/hermes-runtime-install.sh. Upstream remains MIT licensed; the installer keeps and
+# checks its LICENSE before running anything.
+--- a/plugins/model-providers/commandcode/__init__.py	2026-11-21 08:12:28
++++ b/plugins/model-providers/commandcode/__init__.py	2026-11-21 08:12:58
+@@ -2,10 +2,16 @@
+ ``commandcode-anthropic`` (anthropic_messages, Bearer auth — see
+ ``agent/anthropic_adapter.py``). Same key and base URL for both."""
+ 
++import contextvars
+ import json
+ import logging
++import threading
++import time
+ import urllib.request
++from pathlib import Path
++from typing import Any, Optional
+ 
++from agent.reasoning_effort import EFFORT_LADDER, clamp_effort
+ from hermes_cli.urllib_security import open_credentialed_url
+ from providers import get_provider_profile, register_provider
+ from providers.base import ProviderProfile, _profile_user_agent
+@@ -14,11 +20,244 @@
+ 
+ _COMMANDCODE_BASE = "https://api.commandcode.ai/provider/v1"
+ _COMMANDCODE_MODELS_URL = f"{_COMMANDCODE_BASE}/models"
++#: The catalog view that carries each model's reasoning levels and its refresh window (#398).
++_COMMANDCODE_CLIENT_MODELS_URL = f"{_COMMANDCODE_MODELS_URL}?view=client"
++#: How long a fetched catalog is trusted when the payload does not say.
++_DEFAULT_REFRESH_SECONDS = 900
++#: How long to wait after a failed fetch, so a broken endpoint is not asked on every request.
++_FAILED_REFRESH_SECONDS = 60
+ 
++#: model id -> published effort levels. An empty list means "no reasoning field at all".
++_efforts: Optional[dict[str, list[str]]] = None
++_efforts_at = 0.0
++_refresh_after = _DEFAULT_REFRESH_SECONDS
++_loading = False
++_disk_checked = False
++_lock = threading.Lock()
+ 
++
++class _CacheState:
++    """The catalog cache and its once-only flags for one Hermes home.
++
++    The disk mirror lives under each profile's home, so a multiplexed profile must not answer
++    profile B from profile A's file. The module slots above are what tests monkeypatch, and they
++    stay the holder when no home override is active.
++    """
++
++    __slots__ = ("_disk_checked", "_efforts", "_efforts_at", "_loading", "_refresh_after")
++
++    def __init__(self) -> None:
++        self._efforts: Optional[dict[str, list[str]]] = None
++        self._efforts_at = 0.0
++        self._refresh_after = _DEFAULT_REFRESH_SECONDS
++        self._loading = False
++        self._disk_checked = False
++
++
++_state_by_home: dict[str, _CacheState] = {}
++
++
++def _state() -> Any:
++    """Holder of the cache slots: this module when unscoped, else the active home's state."""
++    try:
++        from hermes_constants import get_hermes_home_override, hermes_home_key
++    except Exception:
++        import sys
++
++        return sys.modules[__name__]
++    if get_hermes_home_override() is None:
++        import sys
++
++        return sys.modules[__name__]
++    with _lock:
++        return _state_by_home.setdefault(hermes_home_key(), _CacheState())
++
++
++def _cache_path() -> Optional[Path]:
++    """The disk mirror, under the home Hermes is using."""
++    try:
++        from hermes_constants import hermes_home_dir
++
++        return Path(hermes_home_dir()) / "cache" / "commandcode-efforts.json"
++    except Exception:
++        return None
++
++
++def _read_disk() -> Optional[dict[str, list[str]]]:
++    """The mirror an earlier process wrote, when it is still inside its refresh window."""
++    path = _cache_path()
++    if path is None:
++        return None
++    try:
++        payload = json.loads(path.read_text(encoding="utf-8"))
++    except Exception:
++        return None
++    efforts = payload.get("efforts")
++    saved_at = payload.get("saved_at")
++    refresh = payload.get("refresh_after")
++    if not isinstance(efforts, dict) or not isinstance(saved_at, (int, float)):
++        return None
++    window = (
++        refresh
++        if isinstance(refresh, (int, float)) and refresh > 0
++        else _DEFAULT_REFRESH_SECONDS
++    )
++    if time.time() - saved_at > window:
++        return None
++    return {
++        str(mid): [str(level) for level in levels if isinstance(level, str)]
++        for mid, levels in efforts.items()
++        if isinstance(levels, list)
++    }
++
++
++def _write_disk(efforts: dict[str, list[str]], refresh: int) -> None:
++    """Best-effort mirror: a read-only home loses the next process's head start and nothing else."""
++    path = _cache_path()
++    if path is None:
++        return
++    try:
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_text(
++            json.dumps(
++                {"saved_at": time.time(), "refresh_after": refresh, "efforts": efforts}
++            ),
++            encoding="utf-8",
++        )
++    except Exception as exc:
++        logger.debug("commandcode: effort mirror not written: %s", exc)
++
++
++def _parse_efforts(payload: Any) -> tuple[Optional[dict[str, list[str]]], int]:
++    """Parse a ``?view=client`` catalog into ``{model: levels}`` and its refresh window.
++
++    A level outside Hermes' ladder is dropped: ``clamp_effort`` ignores it, so keeping it would
++    pass the requested effort through unclamped and meet the same 400. A model without a
++    ``reasoningEfforts`` list is unknown and stays out, leaving the transport's own default.
++    """
++    if not isinstance(payload, dict):
++        return None, _DEFAULT_REFRESH_SECONDS
++    refresh = payload.get("refreshAfterSeconds")
++    refresh = (
++        int(refresh)
++        if isinstance(refresh, (int, float)) and refresh > 0
++        else _DEFAULT_REFRESH_SECONDS
++    )
++    data = payload.get("data")
++    if not isinstance(data, list):
++        return None, refresh
++    # ``off`` is CommandCode's own name for "no reasoning" on the DeepSeek ids; it is kept
++    # beside the ladder rather than dropped, and never used as a degradation target.
++    known = set(EFFORT_LADDER) | {"off"}
++    efforts: dict[str, list[str]] = {}
++    for item in data:
++        if not isinstance(item, dict):
++            continue
++        mid = str(item.get("id") or "").strip()
++        levels = item.get("reasoningEfforts")
++        if not mid or not isinstance(levels, list):
++            continue
++        efforts[mid] = [
++            str(level).strip().lower()
++            for level in levels
++            if isinstance(level, str) and str(level).strip().lower() in known
++        ]
++    return efforts, refresh
++
++
++def _fetch_catalog(timeout: float = 8.0) -> tuple[Optional[dict[str, list[str]]], int]:
++    """One request for the catalog. Never called on the request path."""
++    request = urllib.request.Request(_COMMANDCODE_CLIENT_MODELS_URL)
++    request.add_header("Accept", "application/json")
++    request.add_header("User-Agent", _profile_user_agent())
++    try:
++        with open_credentialed_url(request, timeout=timeout) as response:
++            return _parse_efforts(json.loads(response.read().decode()))
++    except Exception as exc:
++        logger.debug("commandcode: effort catalog unavailable: %s", exc)
++        return None, _DEFAULT_REFRESH_SECONDS
++
++
++def _refresh() -> None:
++    """Fetch and remember the catalog; on failure, wait the short window before trying again."""
++    efforts, refresh = _fetch_catalog()
++    state = _state()
++    with _lock:
++        state._loading = False
++        state._efforts_at = time.time()
++        if efforts is None:
++            state._refresh_after = _FAILED_REFRESH_SECONDS
++            return
++        state._efforts = efforts
++        state._refresh_after = refresh
++    _write_disk(efforts, refresh)
++
++
++def _warm_async() -> None:
++    """Start one background fetch, at most one at a time."""
++    state = _state()
++    with _lock:
++        if state._loading:
++            return
++        state._loading = True
++    try:
++        # copy_context: the home override and secret scope are ContextVars, so a bare thread
++        # would fetch with the launch profile's scope and mirror into its cache directory.
++        threading.Thread(
++            target=contextvars.copy_context().run,
++            args=(_refresh,),
++            name="commandcode-efforts",
++            daemon=True,
++        ).start()
++    except Exception as exc:
++        logger.debug("commandcode: effort warmer failed to start: %s", exc)
++        with _lock:
++            state._loading = False
++
++
++def _efforts_cache_only() -> Optional[dict[str, list[str]]]:
++    """The cache as it stands. Starts a refresh when it is cold or stale, and never blocks."""
++    state = _state()
++    with _lock:
++        efforts = state._efforts
++        fresh = (
++            efforts is not None
++            and time.time() - state._efforts_at <= state._refresh_after
++        )
++        if fresh:
++            return efforts
++        check_disk = efforts is None and not state._disk_checked
++        if check_disk:
++            state._disk_checked = True
++    if check_disk:
++        mirrored = _read_disk()
++        if mirrored is not None:
++            with _lock:
++                state._efforts = mirrored
++                state._efforts_at = time.time()
++            efforts = mirrored
++    _warm_async()
++    return efforts
++
++
+ class CommandCodeProfile(ProviderProfile):
+     """CommandCode — OpenAI-compatible chat completions endpoint."""
+ 
++    def supported_reasoning_efforts(self, model: str | None) -> tuple[str, ...] | None:
++        """The levels this model publishes, from the cached catalog (#398).
++
++        Cache-only, as the hook's contract requires: a cold cache answers None — the transport
++        keeps its default — and starts the background fetch, so the next run clamps.
++        """
++        mid = str(model or "").strip()
++        if not mid:
++            return None
++        efforts = _efforts_cache_only()
++        if efforts is None or mid not in efforts:
++            return None
++        # An empty tuple is the hook's "this model takes no reasoning field at all".
++        return tuple(efforts[mid])
++
+     def fetch_models(
+         self, *, api_key: str | None = None, base_url: str | None = None, timeout: float = 8.0
+     ) -> list[str] | None:
+@@ -38,27 +277,98 @@
+             logger.debug("fetch_models(commandcode): %s", exc)
+             return None
+ 
++    def clamped_reasoning_config(
++        self, reasoning_config: dict | None, model: str | None
++    ) -> dict | None:
++        """``reasoning_config`` with its effort clamped onto this model's published levels.
+ 
++        Returns the same object when nothing has to change. ``none`` is left alone: it is an
++        explicit switch-off, not a level to degrade.
++
++        ``off`` is CommandCode's own name for "no reasoning" on the DeepSeek ids, so a request
++        for it stays as it is rather than being read as an unknown level.
++        """
++        if not isinstance(reasoning_config, dict):
++            return reasoning_config
++        if reasoning_config.get("enabled") is False:
++            return reasoning_config
++        requested = str(reasoning_config.get("effort") or "").strip().lower()
++        if not requested or requested in ("none", "off"):
++            return reasoning_config
++        supported = self.supported_reasoning_efforts(model)
++        if supported is None:
++            return reasoning_config
++        published = {level for level in supported if level != "off"}
++        if requested in published:
++            return reasoning_config
++        clamped = clamp_effort(requested, tuple(published))
++        if not clamped or clamped == requested:
++            return reasoning_config
++        logger.debug(
++            "commandcode: effort %r is not published for %r; sending %r",
++            requested,
++            model,
++            clamped,
++        )
++        return {**reasoning_config, "effort": clamped}
++
+     def build_api_kwargs_extras(
+         self, *, reasoning_config: dict | None = None, model: str | None = None, **context
+     ) -> tuple[dict, dict]:
+-        """DeepSeek ids (``deepseek/deepseek-v4-flash``) get the native DeepSeek wire
+-        controls: DeepSeek V4+ defaults to thinking when ``thinking`` is omitted, so
+-        without them ``/reasoning`` never reaches the request (#95232). Other model
+-        families stay a no-op — CommandCode declares no reasoning vocabulary for them."""
++        """The wire controls for this request: the model's own reasoning vocabulary, and the
++        DeepSeek ids' native thinking toggle.
++
++        THE CLAMP COMES FIRST (#398 review). The DeepSeek ids build their native controls from
++        the config they are handed — ``thinking`` in ``extras`` and ``reasoning_effort`` in
++        ``top_level`` — so handing them the ORIGINAL config and patching only the top level left
++        an unpublished level inside the native part whenever that part carried it (an override,
++        or a ``thinking`` path). The native profile now sees only the clamped config, and it is
++        the last word on its own family: what it returns is what the wire gets.
++        """
++        clamped = self.clamped_reasoning_config(reasoning_config, model)
+         m = (model or "").strip()
+-        if not m.lower().startswith("deepseek/"):
+-            return {}, {}
+-        # Registry lookup, not a module import: the deepseek shim is only a loader-injected
+-        # sys.modules entry, and the registry honours a user override of the profile.
+-        native = get_provider_profile("deepseek")
+-        if native is None:
+-            return {}, {}
+-        return native.build_api_kwargs_extras(
+-            reasoning_config=reasoning_config, model=m.split("/", 1)[1], **context,
+-        )
++        if m.lower().startswith("deepseek/"):
++            native = get_provider_profile("deepseek")
++            if native is not None:
++                extras, top_level = native.build_api_kwargs_extras(
++                    reasoning_config=clamped,
++                    model=m.split("/", 1)[1],
++                    **context,
++                )
++                return extras, self._without_unpublished(top_level, model)
++        # A level this model does not publish never reaches the API: the request carries the
++        # nearest weaker published one instead. No catalog, no change — the API's own answer is
++        # better than a level invented here.
++        if clamped is not reasoning_config and isinstance(clamped, dict):
++            effort = str(clamped.get("effort") or "").strip().lower()
++            if effort:
++                return {}, {"reasoning_effort": effort}
++        return {}, {}
+ 
++    def _without_unpublished(
++        self, top_level: dict, model: str | None
++    ) -> dict:
++        """Drop a ``reasoning_effort`` the model does not publish from a native answer.
+ 
++        The native profile clamps against ITS vocabulary (DeepSeek's low/medium/high/max), which
++        is wider than what CommandCode publishes for the same id (off/high/max). Its answer is
++        kept as it is unless it names a level this catalog does not list for that model; then
++        the effort is clamped here, and left out entirely when nothing weaker is published.
++        """
++        effort = top_level.get("reasoning_effort")
++        if not isinstance(effort, str):
++            return top_level
++        requested = effort.strip().lower()
++        supported = self.supported_reasoning_efforts(model)
++        if supported is None or requested in supported:
++            return top_level
++        published = tuple(level for level in supported if level != "off")
++        clamped = clamp_effort(requested, published)
++        if not clamped:
++            return {key: value for key, value in top_level.items() if key != "reasoning_effort"}
++        return {**top_level, "reasoning_effort": clamped}
++
++
+ class CommandCodeAnthropicProfile(CommandCodeProfile):
+     """CommandCode — Anthropic Messages API-compatible endpoint."""
+ 

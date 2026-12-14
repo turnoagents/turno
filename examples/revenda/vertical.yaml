@@ -1,0 +1,6 @@
+# The vertical this package carries. The server's generic registry reads this file, so the Bot id
+# and the lead fixture belong to the package rather than to a server environment variable.
+vertical:
+  id: revenda
+  bot_id: revenda-followup
+  leads: leads.json

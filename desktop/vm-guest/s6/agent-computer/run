@@ -1,0 +1,54 @@
+#!/bin/sh
+# The Bot's computer. ITS PROCESS SEES ONLY WHAT IT NEEDS (#491 B-02, #750, #752).
+#
+# /opt/turno-env carries every secret the server uses (model keys, the auth secret, the vault). The
+# shell reads it, writes COMPUTER_TOKEN to a one-shot 0600 file on /run tmpfs (which agent-computer
+# reads and immediately unlinks so COMPUTER_TOKEN never appears in /proc/<pid>/environ), ensures
+# /tmp and /tmp/.X11-unix are 1777 root:root for Xvfb/shell/Playwright, and starts agent-computer
+# as pwuser under `env -i` with PLAYWRIGHT_BROWSERS_PATH=/ms-playwright.
+exec 2>&1
+# Read, not exported: only the names listed below leave this shell.
+. /opt/turno-env 2>/dev/null || true
+[ -n "${COMPUTER_TOKEN:-}" ] || { echo "agent-computer: COMPUTER_TOKEN not set; idle" > /dev/console; exec sleep infinity; }
+
+mkdir -p /tmp/.X11-unix
+chown root:root /tmp /tmp/.X11-unix 2>/dev/null || true
+chmod 1777 /tmp /tmp/.X11-unix 2>/dev/null || true
+
+TOKEN_DIR=/run/turno-computer
+TOKEN_FILE="$TOKEN_DIR/token"
+install -d -o pwuser -g pwuser -m 0700 "$TOKEN_DIR"
+(
+  umask 077
+  printf '%s\n' "$COMPUTER_TOKEN" > "$TOKEN_FILE"
+)
+chown pwuser:pwuser "$TOKEN_FILE"
+chmod 0600 "$TOKEN_FILE"
+unset COMPUTER_TOKEN
+
+cd /app/agent-computer
+
+set --
+for name in \
+  PATH LANG LANGUAGE TERM TERMINFO COLORTERM DISPLAY \
+  HTTP_PROXY HTTPS_PROXY NO_PROXY ALL_PROXY FTP_PROXY \
+  http_proxy https_proxy no_proxy all_proxy ftp_proxy \
+  BUN_INSTALL SPIFFE_ENDPOINT_SOCKET \
+  COMPUTER_BOT_ID COMPUTER_BROWSER_MODE COMPUTER_MAX_BROWSERS \
+  COMPUTER_BROWSER_IDLE_MS COMPUTER_SANDBOX COMPUTER_SHELL_ENV COMPUTER_STOPPED \
+  COMPUTER_SEPARATE_WORKSPACES COMPUTER_MEMORY_HIGH_PERCENT COMPUTER_TAB_IDLE_MS \
+  COMPUTER_BROWSER_MAX_AGE_MS \
+  ACTION_TIMEOUT_MS NAVIGATION_TIMEOUT_MS AGENT_COMPUTER_ALLOW_PRIVATE_HOSTS
+do
+  eval "isset=\${$name+x}"
+  [ -n "${isset:-}" ] && eval "set -- \"\$@\" \"$name=\${$name}\""
+done
+
+exec s6-setuidgid pwuser env -i "$@" \
+  HOME=/home/pwuser \
+  PORT=4100 \
+  WORKSPACE_DIR=/workspace \
+  PROFILES_DIR="${PROFILES_DIR:-/profiles}" \
+  PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}" \
+  COMPUTER_TOKEN_FILE="$TOKEN_FILE" \
+  /usr/local/bin/bun src/index.ts

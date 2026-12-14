@@ -1,0 +1,1 @@
+Referência interna da skill.
